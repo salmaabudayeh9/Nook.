@@ -431,6 +431,15 @@ function paint(k){const P=IMG[k];if(!P||!P.th)return;document.querySelectorAll(`
 /* ---------- any city in the world, live from OpenStreetMap ---------- */
 const OSMK=t=>t.amenity==='cafe'?'cafe':t.amenity==='restaurant'?'food':(t.amenity==='bar'||t.amenity==='pub')?'night':t.tourism==='viewpoint'?'gem':t.leisure==='park'||t.leisure==='garden'?'nature':'culture';
 const OSMD={cafe:'A café in the area.',food:'A local place to eat.',night:'A bar for the evening.',culture:'Worth a visit.',gem:'A viewpoint over the city.',nature:'Green space for a walk or a break.'};
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+async function overpass(ql){
+  for(const u of OVERPASS){
+    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+      const r=await fetch(u+'?data='+encodeURIComponent(ql),{signal:ctl.signal});clearTimeout(tm);
+      if(r.ok){const j=await r.json();if(j&&j.elements&&j.elements.length)return j}}catch(e){}
+  }
+  throw new Error('no map server answered');
+}
 async function loadCity(q,say){
   const known=Object.keys(CITY).find(c=>c.toLowerCase()===q.trim().toLowerCase());if(known)return known;
   say(`Looking up ${q}…`);
@@ -440,15 +449,15 @@ async function loadCity(q,say){
     const lat=+g[0].lat,lon=+g[0].lon,parts=g[0].display_name.split(','),name=parts[0].trim(),country=parts[parts.length-1].trim();
     if(CITY[name])return name;
     say(`Finding local places in ${name}…`);
-    const ql=`[out:json][timeout:25];(nwr(around:2500,${lat},${lon})[amenity~"^(cafe|restaurant|bar|pub)$"][name];nwr(around:4000,${lat},${lon})[tourism~"^(museum|attraction|viewpoint|gallery)$"][name];nwr(around:4000,${lat},${lon})[leisure~"^(park|garden)$"][name];);out center tags 500;`;
-    const r=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(ql)})).json();
+    const ql=`[out:json][timeout:20];(nwr(around:2500,${lat},${lon})[amenity~"^(cafe|restaurant|bar|pub)$"][name];nwr(around:4000,${lat},${lon})[tourism~"^(museum|attraction|viewpoint|gallery)$"][name];nwr(around:4000,${lat},${lon})[leisure~"^(park|garden)$"][name];);out center tags 500;`;
+    const r=await overpass(ql);
     const raw=[];
     for(const el of r.elements){const t=el.tags||{},k=OSMK(t),la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(!t.name||la==null)continue;const wt=t.wikipedia&&t.wikipedia.startsWith('en:')?t.wikipedia.slice(3):'';
       raw.push({id:'osm'+el.id,n:t['name:en']||t.name,a:t['addr:suburb']||t['addr:neighbourhood']||t['addr:street']||name,k,p:k==='food'||k==='night'?2:1,h:k==='culture'?1.5:1,t:k==='night'||k==='gem'?'evening':k==='cafe'?'morning':k==='food'?'evening':'any',lat:+la,lng:+lo,d:t.description||OSMD[k],w:wt,city:name})}
     raw.sort((a,b)=>(b.w?1:0)-(a.w?1:0));const per={},list=raw.filter(p=>(per[p.k]=(per[p.k]||0)+1)<=14);
     if(list.length<6){say(`Very few places found for ${name}. Try a bigger city.`);return null}
     CITY[name]={country,live:true,places:list};remember(list);say('');return name;
-  }catch(e){say('Searching any city works on the published website.');return null}
+  }catch(e){say('The map service is busy right now. Try again in a minute, or pick a hand-picked city.');return null}
 }
 async function setCity(q,say){const c=await loadCity(q,say);if(!c)return false;S.city=c;if(!S.seen.includes(c))S.seen.push(c);save();$('#cityName').textContent=c;return true}
 
