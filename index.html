@@ -69,6 +69,7 @@ input,select{font:15px Inter,sans-serif;color:var(--ink);background:#fff;border:
 .mapbox text{paint-order:stroke;stroke:#f1f0ec;stroke-width:4px}
 .mapbox .leaflet-container{position:absolute;inset:0;font:12px Inter,sans-serif;background:#f1f0ec}
 .pin{width:24px!important;height:24px!important;margin:-12px 0 0 -12px!important;display:grid;place-items:center;color:#fff;font-weight:700;font-size:11px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}
+.mapbox .leaflet-container:focus,.mapbox .leaflet-container:focus-visible{outline:0}
 .leaflet-tooltip{border-radius:0!important;font:600 12px Inter,sans-serif;padding:4px 8px}
 .leaflet-control-zoom a{border-radius:0!important}
 .list{list-style:none;margin:0;padding:0}
@@ -518,7 +519,9 @@ function drawMap(list,route){
   const box=$('#mapbox');if(!box||!list.length)return;
   if(!window.L){sketchMap(box,list,route);return}
   MAP=L.map(box,{scrollWheelZoom:false,zoomControl:true,attributionControl:true});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(MAP);
+  MAP.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
+  let bad=0;osm.on('tileerror',()=>{if(++bad===3&&MAP){MAP.removeLayer(osm);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}).addTo(MAP)}});
   const pts=list.map(p=>[p.lat,p.lng]);
   if(route&&pts.length>1)L.polyline(pts,{color:'#111',weight:2,dashArray:'4 6'}).addTo(MAP);
   list.forEach((p,i)=>{const s=scoreOf(p.id),c=s!=null?colour(s):'#17213f';
