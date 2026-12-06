@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Nook: personalised itineraries and local picks for any city in the world.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&family=Raleway:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm travel brand, the Locali screens grown into a website
+   IDEA a local's guide to any city, photo-led
+   PICTURE real photos of each city and place (Wikipedia), large
+   COLOUR cream #faf8f4, navy #17213f, warm grey text, pale beige chips
+   TYPE Libre Caslon Text logo + Raleway headlines + Inter text
+   LAYOUT top bar, full-width photo hero, then rows and grids of photo cards */
+:root{color-scheme:light;--bg:#faf8f4;--ink:#17213f;--text:#1f2430;--muted:#757a87;--line:#e7e3dc;--chip:#f1eee8;--gold:#d9a93f}
+*{box-sizing:border-box;min-width:0;border-radius:0!important}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+h1,h2,h3{margin:0;color:var(--ink);letter-spacing:-.01em;line-height:1.08}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.muted{color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+.sec{margin-top:56px}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
+.sh h2{font-family:Raleway,sans-serif;font-weight:600;font-size:clamp(24px,2.4vw,30px)}
+.sh a,.sh .lnk{font-size:14px;font-weight:600;color:var(--ink);background:none;border:0;padding:0;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;background:var(--chip);font-size:14px;font-weight:500;white-space:nowrap}
+.pill[aria-pressed=true]{background:var(--ink);color:#fff}
+.pill .i{width:16px;height:16px}
+.empty{padding:40px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* photos */
+.ph{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:linear-gradient(160deg,#4a5878,#1a2236)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s,opacity .4s}
+.zoom:hover .ph img{transform:scale(1.04)}
+</style>
+
+<style>
+.top{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;min-height:72px}
+.logo{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;font-size:32px;color:var(--ink);text-decoration:none;line-height:1}
+.nav{display:flex;justify-content:center;gap:4px}
+.nav a{padding:10px 14px;text-decoration:none;font-weight:600;font-size:15px;color:var(--muted);border-bottom:2px solid transparent}
+.nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+.nav a.plus{background:var(--ink);color:#fff;display:flex;align-items:center;gap:6px;border:0;margin:0 6px}
+.right{display:flex;align-items:center;gap:14px}
+.citybtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;min-height:42px;padding:0 12px;font-weight:600;font-size:14px;color:var(--ink)}
+.iconbtn{background:none;border:0;padding:6px;color:var(--ink);display:grid}
+@media(max-width:980px){.bar{grid-template-columns:1fr auto;padding-block:10px 0}.nav{grid-column:1/-1;order:3;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.nav a{padding:10px 10px;font-size:14px;white-space:nowrap;flex:none}.nav a.plus{margin:0 4px}.logo{font-size:28px}}
+</style>
+<header class="top"><div class="wrap bar">
+  <a class="logo" href="#home">nook</a>
+  <nav class="nav" aria-label="Main"><a href="#home">Home</a><a href="#discover">Discover</a><a href="#create" class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Create trip</a><a href="#lists">My Lists</a><a href="#profile">Profile</a></nav>
+  <div class="right"><button class="citybtn" data-cities aria-label="Change city"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span id="cityName">Madrid</span></button><button class="iconbtn" data-toast="No new notifications" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></button></div>
+</div></header>
+
+<style>
+.hero{position:relative;color:#fff;min-height:min(78vh,640px);display:flex;align-items:flex-end;overflow:hidden;background:#1a2236}
+.hero>.ph{position:absolute;inset:0}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,30,.15) 0%,rgba(10,14,30,.25) 40%,rgba(10,14,30,.8) 100%)}
+.hero .wrap{position:relative;z-index:1;width:100%;padding-block:56px}
+.hero .kick{font-size:17px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hero .kick .pill{background:#fff;color:var(--ink);font-weight:600}
+.hero h1{color:#fff;font-family:Raleway,sans-serif;font-weight:600;font-size:clamp(46px,7vw,96px);margin:8px 0 22px;line-height:.98}
+.bigsearch{display:flex;max-width:680px;background:#fff}
+.bigsearch input{flex:1;border:0;outline:0;font:17px Inter,sans-serif;padding:0 18px;min-height:60px;color:var(--text);background:#fff}
+.bigsearch input::placeholder{color:#8a8f9b}
+input,select{background-color:#fff;color:var(--text)}
+.bigsearch .btn{min-height:60px;border:0}
+.hero .credit{position:absolute;right:12px;bottom:8px;z-index:2;font-size:11px;opacity:.7;color:#fff}
+.cats{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--line);background:#fff;margin-top:-1px}
+.cats button{display:grid;justify-items:center;gap:8px;padding:22px 6px;border:0;border-right:1px solid var(--line);background:none;font-size:14px;font-weight:600}
+.cats button:last-child{border-right:0}
+.cats button:hover{background:var(--chip)}
+.cats .i{width:28px;height:28px;color:var(--ink)}
+@media(max-width:700px){.cats{grid-template-columns:repeat(3,1fr)}.cats button:nth-child(3){border-right:0}.cats button:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+.feature{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px}
+@media(max-width:900px){.feature{grid-template-columns:minmax(0,1fr)}}
+.bigcard{position:relative;display:block;aspect-ratio:16/10;color:#fff;cursor:pointer;overflow:hidden}
+.bigcard .ph{position:absolute;inset:0}
+.bigcard .shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.7))}
+.bigcard .cap{position:absolute;left:24px;right:24px;bottom:22px}
+.bigcard .cap b{display:block;font-family:Raleway,sans-serif;font-weight:600;font-size:clamp(26px,2.6vw,36px);line-height:1.1}
+.bigcard .cap span{font-size:15px;opacity:.9}
+.bmk{position:absolute;top:14px;right:14px;width:42px;height:42px;background:rgba(255,255,255,.95);border:0;display:grid;place-items:center;color:var(--ink);z-index:2}
+.bmk[aria-pressed=true] .i{fill:currentColor}
+.row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.row .th{width:96px;height:96px}
+.row b{display:block;font-size:16px;font-weight:600}
+.row span{display:block;font-size:13.5px;color:var(--muted)}
+.row .bm2{background:none;border:0;color:var(--ink);padding:6px;display:grid;align-self:start}
+.row .bm2[aria-pressed=true] .i{fill:currentColor}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+.card{position:relative;cursor:pointer;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line)}
+.card .top-ph{position:relative;aspect-ratio:4/3}
+.card .in{padding:14px 16px 16px}
+.card b{display:block;font-size:16.5px;font-weight:600}
+.card span{display:block;font-size:13.5px;color:var(--muted)}
+.card q{display:block;font-size:14px;margin-top:6px;quotes:none}
+.hscroll{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll .card{flex:0 0 min(300px,78vw);scroll-snap-align:start}
+.arrows{display:flex;gap:6px}
+.arrows button{width:42px;height:42px;border:1px solid var(--line);background:#fff;font-size:18px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+@media(max-width:900px){.duo{grid-template-columns:minmax(0,1fr)}}
+.wide{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:18px;border:1px solid var(--line);background:#fff;cursor:pointer;margin-bottom:14px}
+.wide .th{height:150px}
+.wide .in{padding:16px 0}
+.wide b{font-size:17px;font-weight:600}
+.wide span{display:block;font-size:13.5px;color:var(--muted)}
+.wide q{display:block;margin-top:8px;font-size:14.5px;quotes:none}
+@media(max-width:560px){.wide{grid-template-columns:120px minmax(0,1fr)}.wide .th{height:120px}.wide .bm2{display:none}}
+.dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.dest{position:relative;aspect-ratio:3/4;border:0;padding:0;text-align:left;color:#fff;overflow:hidden}
+.dest .ph{position:absolute;inset:0}
+.dest .cap{position:absolute;left:0;right:0;bottom:0;padding:50px 14px 14px;background:linear-gradient(transparent,rgba(10,14,30,.8))}
+.dest .cap b{display:block;font-family:Raleway,sans-serif;font-weight:600;font-size:24px}
+.dest .cap small{font-size:12.5px;opacity:.9}
+@media(max-width:600px){.dests{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.live{background:#fff4dc;border:1px solid #ecd59b;padding:12px 16px;margin-top:20px;font-size:14.5px}
+</style>
+<main id="main"></main>
+
+<style>
+.phead{padding-top:44px}
+.phead h1{font-family:Raleway,sans-serif;font-weight:600;font-size:clamp(36px,4.6vw,58px)}
+.phead p{font-size:18px;color:var(--muted);margin:8px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+.sbox{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;padding:0 14px;min-height:50px;flex:1 1 320px;max-width:520px;color:var(--muted)}
+.sbox input{border:0;outline:0;background:none;flex:1;font:15px Inter,sans-serif;color:var(--text);min-height:48px}
+.toggle{display:flex;border:1.5px solid var(--ink)}
+.toggle button{border:0;background:none;padding:0 18px;min-height:46px;font-weight:600}
+.toggle button[aria-pressed=true]{background:var(--ink);color:#fff}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:22px;align-items:start}
+@media(max-width:900px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;height:min(70vh,640px);min-height:400px;background:#ecebe6;border:1px solid var(--line);overflow:hidden}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%}
+.mapbox text{paint-order:stroke;stroke:#ecebe6;stroke-width:4px}
+.side{max-height:min(70vh,640px);overflow:auto}
+.plan{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(24px,4vw,52px);align-items:start;margin-top:30px}
+@media(max-width:960px){.plan{grid-template-columns:minmax(0,1fr)}}
+.form{background:#fff;border:1px solid var(--line);padding:24px}
+.field{margin-top:20px}
+.field:first-child{margin-top:0}
+.lab{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+.lab small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.sel{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);background:#fff;min-height:50px;padding:0 14px;width:100%;font-size:15px;text-align:left}
+input.sel{font:15px Inter,sans-serif;color:var(--text)}
+.boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.boxes.four{grid-template-columns:repeat(4,1fr)}
+.boxes.three{grid-template-columns:repeat(3,1fr)}
+.box{border:1px solid var(--line);background:#fff;min-height:56px;display:grid;place-content:center;text-align:center;font-weight:700;font-size:15px;line-height:1.15;padding:6px 2px}
+.box small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.box[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.box[aria-pressed=true] small{color:#c8cde0}
+.ints .pill{background:#fff;border:1px solid var(--line)}
+.ints .pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.go{width:100%;min-height:54px;border:0;background:var(--ink);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px}
+.trip{background:#fff;border:1px solid var(--line);padding:clamp(18px,3vw,30px)}
+.trhead{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.trhead h2{font-family:Raleway,sans-serif;font-weight:600;font-size:30px}
+.badge{background:var(--chip);font-size:13px;padding:5px 9px;font-weight:600}
+.trhead .acts{margin-left:auto;display:flex;gap:8px}
+.daytabs{display:flex;gap:0;margin:22px 0 6px;border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.dtab{flex:1 0 auto;border:0;border-right:1px solid var(--line);background:#fff;padding:10px 16px;text-align:center;line-height:1.2;font-weight:700;font-size:15px}
+.dtab:last-child{border-right:0}
+.dtab small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.dtab[aria-pressed=true]{background:var(--ink);color:#fff}
+.dtab[aria-pressed=true] small{color:#c8cde0}
+.tl{list-style:none;margin:20px 0 0;padding:0}
+.st{display:grid;grid-template-columns:56px 160px minmax(0,1fr);gap:18px;padding-bottom:22px;position:relative}
+.st .when{display:grid;justify-items:center;align-content:start;gap:8px;font-size:13px;color:var(--muted);font-weight:700}
+.st .mk{width:14px;height:14px;background:var(--ink)}
+.st::before{content:"";position:absolute;left:27px;top:44px;bottom:0;width:1px;background:var(--line)}
+.st:last-child::before{display:none}
+.st .th{width:160px;height:120px;cursor:pointer}
+.st b{display:block;font-size:18px;font-weight:600;cursor:pointer}
+.st .ar{font-size:13.5px;color:var(--muted)}
+.st p{font-size:14.5px;margin:4px 0 0}
+.st .tg{display:inline-block;margin-top:8px;background:var(--chip);font-size:12px;padding:3px 8px;font-weight:600}
+.st .walk{font-size:12.5px;color:var(--muted);margin-left:8px}
+.st .ops{display:flex;gap:14px;margin-top:8px}
+.st .ops button{background:none;border:0;padding:0;font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+@media(max-width:620px){.st{grid-template-columns:44px 90px minmax(0,1fr);gap:10px}.st .th{width:90px;height:90px}.st::before{left:21px}}
+.foryou{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--chip);padding:16px 18px}
+.foryou .i{color:var(--gold)}
+.foryou b{display:block;font-size:15px}
+.foryou span{font-size:13.5px;color:var(--muted)}
+.foryou .btn{margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--line);background:#fff;margin-top:24px}
+.stats div{padding:20px 22px;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:flex;align-items:center;gap:8px;font-size:34px;font-weight:700;color:var(--ink)}
+.stats span{font-size:14px;color:var(--muted)}
+.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.trow{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:18px;align-items:center;border:1px solid var(--line);background:#fff;margin-bottom:14px}
+.trow .th{height:130px}
+.trow .acts{display:flex;gap:8px;padding-right:16px;flex-wrap:wrap}
+@media(max-width:700px){.trow{grid-template-columns:minmax(0,1fr)}.trow .th{height:160px}.trow .in,.trow .acts{padding:0 16px 16px}}
+.prof{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:22px;align-items:center;padding-top:44px}
+.av{width:120px;height:120px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:"Libre Caslon Text",Georgia,serif;font-size:52px}
+.prof h1{font-family:Raleway,sans-serif;font-weight:600;font-size:36px}
+@media(max-width:600px){.prof{grid-template-columns:80px minmax(0,1fr)}.av{width:80px;height:80px;font-size:36px}.prof .btn{grid-column:1/-1}}
+</style>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(12,17,35,.6);z-index:50;display:grid;place-items:center;padding:16px}
+.modal{position:relative;width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--bg)}
+.modal .mph{position:relative;height:min(46vh,380px)}
+.modal .x{position:absolute;top:14px;right:14px;width:42px;height:42px;background:#fff;border:0;display:grid;place-items:center;z-index:3;color:var(--ink)}
+.modal .body{padding:24px 28px 28px}
+.modal h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:34px}
+.meta{font-size:14.5px;color:var(--muted);margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);background:#fff;margin:18px 0}
+.facts div{padding:12px 14px;border-right:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.facts div:last-child{border-right:0}
+.facts b{display:block;font-size:15px;color:var(--text)}
+.mbtns{display:flex;flex-wrap:wrap;gap:10px}
+.citygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.citygrid button{position:relative;height:96px;border:0;padding:0;color:#fff;text-align:left;overflow:hidden}
+.citygrid .ph{position:absolute;inset:0}
+.citygrid span{position:absolute;left:10px;bottom:8px;z-index:1;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.citygrid button::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.6))}
+.ended{text-align:center}
+.bag{width:96px;height:96px;background:var(--chip);display:grid;place-items:center;margin:0 auto 14px;color:var(--ink)}
+.bag .i{width:44px;height:44px}
+.stars{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}
+.stars button{background:none;border:0;padding:2px;color:#e2ddd2;font-size:40px;line-height:1}
+.stars button[aria-pressed=true]{color:var(--gold)}
+.summary{border:1px solid var(--line);background:#fff;text-align:left;margin-top:18px}
+.summary div{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px}
+.summary div:first-child{border-top:0;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;font-size:14px;font-weight:600;z-index:60;white-space:nowrap}
+footer{border-top:1px solid var(--line);margin-top:80px;padding-block:28px;font-size:13px;color:var(--muted)}
+</style>
+<div class="scrim" id="scrim" hidden><div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Details"></div></div>
+<div id="toast" role="status" hidden></div>
+<footer><div class="wrap">nook · a student prototype. Photos come from Wikipedia and Wikimedia Commons, under their own licences. Places outside the hand-picked cities come from OpenStreetMap. Always check opening times.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+/* ---------- hand-picked places: name|area|kind|price 1-3|hours|best time|lat|lng|why|wikipedia title ---------- */
+const RAW={
+'Madrid|Spain':`Templo de Debod|Moncloa|culture|1|1|evening|40.4240|-3.7178|Ancient Egyptian temple on a hill. Locals come for the sunset.|Temple of Debod
+Mercado de San Ildefonso|Malasaña|food|2|1.5|evening|40.4245|-3.7020|Street-food market on three floors, with a terrace.|
+Azotea del Círculo de Bellas Artes|Centro|night|2|1|evening|40.4185|-3.6966|Rooftop with one of the best views over Gran Vía.|Círculo de Bellas Artes
+La Bicicleta Café|Malasaña|cafe|2|1|morning|40.4246|-3.7016|Relaxed café for brunch and good coffee.|
+El Jardín Secreto|Conde Duque|gem|2|1|afternoon|40.4280|-3.7105|Tiny café full of plants and fairy lights.|
+Parque del Retiro|Retiro|nature|1|2|morning|40.4153|-3.6845|Rowing boats, the Crystal Palace and long shady walks.|Buen Retiro Park
+Museo del Prado|Paseo del Prado|culture|2|2.5|afternoon|40.4138|-3.6921|Velázquez, Goya and El Greco. Free in the last two hours of the day.|Museo del Prado
+Chocolatería San Ginés|Sol|cafe|1|0.75|any|40.4170|-3.7066|Churros with thick hot chocolate, open since 1894.|Chocolatería San Ginés
+Cava Baja|La Latina|food|2|2|evening|40.4119|-3.7092|A whole street of tapas bars. Hop from one to the next.|Calle de la Cava Baja
+El Rastro|La Latina|gem|1|2|morning|40.4087|-3.7073|Huge open-air flea market, on Sunday mornings.|El Rastro
+Sobrino de Botín|Sol|food|3|2|evening|40.4141|-3.7080|Often called the oldest restaurant in the world.|Sobrino de Botín
+Real Jardín Botánico|Paseo del Prado|nature|1|1|morning|40.4113|-3.6907|Quiet botanical garden right next to the Prado.|Real Jardín Botánico de Madrid`,
+'Barcelona|Spain':`Sagrada Família|Eixample|culture|3|1.5|morning|41.4036|2.1744|Gaudí's basilica, still being built. Book tickets ahead.|Sagrada Família
+Park Güell|Gràcia|culture|2|1.5|morning|41.4145|2.1527|Gaudí's mosaic park above the city.|Park Güell
+Bunkers del Carmel|El Carmel|gem|1|1|evening|41.4189|2.1617|Old anti-aircraft bunkers with a 360° view. Go at sunset.|Turó de la Rovira
+Mercat de la Boqueria|Raval|food|2|1|morning|41.3817|2.1716|Famous food market just off La Rambla.|La Boqueria
+El Born|El Born|gem|1|1.5|afternoon|41.3851|2.1834|Narrow medieval streets, small shops and bars.|El Born
+Quimet & Quimet|Poble-sec|food|2|1|evening|41.3740|2.1640|Tiny standing bar famous for its montaditos.|
+Barceloneta Beach|Barceloneta|nature|1|2|afternoon|41.3784|2.1925|The city beach. Walk or cycle along the seafront.|Barceloneta Beach
+Montjuïc|Montjuïc|nature|1|2|afternoon|41.3641|2.1588|Green hill with gardens, museums and views.|Montjuïc
+Palau de la Música Catalana|Sant Pere|culture|3|1|evening|41.3875|2.1753|A stunning modernist concert hall.|Palau de la Música Catalana
+Satan's Coffee Corner|Gòtic|cafe|2|0.75|morning|41.3826|2.1762|Small specialty coffee spot in the Gothic Quarter.|
+El Xampanyet|El Born|night|2|1.5|evening|41.3846|2.1813|Classic cava bar near the Picasso Museum.|`,
+'Paris|France':`Musée d'Orsay|7th|culture|3|2|morning|48.8600|2.3266|The Impressionists, inside an old railway station.|Musée d'Orsay
+Montmartre and Sacré-Cœur|Montmartre|culture|1|2|morning|48.8867|2.3431|Hilltop village with a white basilica and a view.|Sacré-Cœur, Paris
+Canal Saint-Martin|10th|gem|1|1.5|afternoon|48.8710|2.3650|Iron footbridges and picnics on the banks.|Canal Saint-Martin
+Le Marais|Marais|gem|1|2|afternoon|48.8590|2.3620|Old streets, falafel on Rue des Rosiers, small shops.|Le Marais
+Jardin du Luxembourg|6th|nature|1|1|morning|48.8462|2.3372|Park with green chairs around the fountain.|Jardin du Luxembourg
+Shakespeare and Company|Latin Quarter|culture|1|0.75|any|48.8526|2.3471|Famous English bookshop facing Notre-Dame.|Shakespeare and Company (bookstore)
+Marché des Enfants Rouges|Marais|food|2|1|morning|48.8628|2.3620|The oldest covered market in Paris, with lunch counters.|Marché des Enfants Rouges
+Trocadéro|16th|culture|1|0.5|evening|48.8616|2.2893|The best view of the Eiffel Tower, especially when it sparkles.|Trocadéro
+Bouillon Chartier|9th|food|1|1.5|evening|48.8721|2.3436|Big old-style brasserie with cheap classic dishes.|Bouillon Chartier
+Café de Flore|Saint-Germain|cafe|3|1|morning|48.8542|2.3326|Historic café of writers and artists.|Café de Flore
+Rue Montorgueil|2nd|night|2|1.5|evening|48.8655|2.3470|Pedestrian street full of bars and cafés.|Rue Montorgueil`,
+'London|United Kingdom':`Borough Market|Southwark|food|2|1.5|morning|51.5055|-0.0910|London's best-known food market.|Borough Market
+Tate Modern|Bankside|culture|1|2|afternoon|51.5076|-0.0994|Modern art in an old power station. Free entry.|Tate Modern
+Columbia Road Flower Market|Shoreditch|gem|1|1|morning|51.5291|-0.0700|Sunday flower market, very East London.|Columbia Road Flower Market
+Primrose Hill|Camden|nature|1|1|evening|51.5394|-0.1608|Small hill with a big view of the skyline.|Primrose Hill
+British Museum|Bloomsbury|culture|1|2.5|morning|51.5194|-0.1270|World history in one building. Free.|British Museum
+Sky Garden|City|culture|1|1|afternoon|51.5113|-0.0836|Free rooftop garden. Book a slot online.|Sky Garden
+Dishoom Covent Garden|Covent Garden|food|2|1.5|evening|51.5124|-0.1265|Bombay-style café, famous for its bacon naan.|Dishoom
+Hampstead Heath|Hampstead|nature|1|2|afternoon|51.5609|-0.1630|Wild park with swimming ponds and Parliament Hill.|Hampstead Heath
+Monmouth Coffee|Covent Garden|cafe|2|0.5|morning|51.5140|-0.1270|One of London's first specialty coffee roasters.|Monmouth Coffee Company
+Ye Olde Cheshire Cheese|Fleet Street|night|2|1|evening|51.5145|-0.1075|Historic pub, rebuilt after the Great Fire of 1666.|Ye Olde Cheshire Cheese
+Leake Street Tunnel|Waterloo|gem|1|0.5|any|51.5016|-0.1135|A tunnel where street artists are allowed to paint.|Leake Street`,
+'Rome|Italy':`Pantheon|Centro Storico|culture|1|0.75|morning|41.8986|12.4769|A 2,000-year-old temple with an open dome.|Pantheon, Rome
+Trastevere|Trastevere|gem|1|2|evening|41.8897|12.4708|Ivy-covered streets, trattorias and wine bars.|Trastevere
+Roscioli Salumeria|Centro Storico|food|3|1.5|evening|41.8939|12.4740|Deli and restaurant famous for its carbonara.|
+Colosseum|Monti|culture|3|2|morning|41.8902|12.4922|The Roman amphitheatre. Book ahead.|Colosseum
+Giardino degli Aranci|Aventino|nature|1|0.5|evening|41.8847|12.4797|Orange-tree garden with a sunset view.|Giardino degli Aranci
+Knights of Malta keyhole|Aventino|gem|1|0.25|evening|41.8834|12.4778|Peek through a keyhole to see St Peter's dome.|Villa del Priorato di Malta
+Mercato di Testaccio|Testaccio|food|1|1|morning|41.8770|12.4760|Local market with great street-food stalls.|
+Sant'Eustachio Il Caffè|Centro Storico|cafe|1|0.5|morning|41.8981|12.4752|Classic espresso bar near the Pantheon.|
+Villa Borghese|Borghese|nature|1|1.5|afternoon|41.9142|12.4923|Big park. The Borghese Gallery needs booking.|Villa Borghese gardens
+Monti|Monti|night|2|1.5|evening|41.8955|12.4930|Little neighbourhood of bars around a fountain square.|Monti (rione of Rome)
+Vatican Museums|Vatican|culture|3|3|morning|41.9065|12.4536|The Sistine Chapel. Go early.|Vatican Museums`,
+'Lisbon|Portugal':`Alfama|Alfama|gem|1|2|afternoon|38.7118|-9.1300|The oldest neighbourhood: stairs, laundry lines, fado.|Alfama
+Miradouro da Senhora do Monte|Graça|gem|1|0.5|evening|38.7192|-9.1327|The highest viewpoint, great at sunset.|
+Pastéis de Belém|Belém|cafe|1|0.5|morning|38.6975|-9.2032|The original custard tarts, since 1837.|Pastéis de Belém
+Time Out Market|Cais do Sodré|food|2|1.5|evening|38.7070|-9.1459|Food hall with stalls from local chefs.|Time Out Market Lisboa
+LX Factory|Alcântara|gem|1|1.5|afternoon|38.7033|-9.1785|Old factory full of shops, cafés and a bookshop.|LX Factory
+Belém Tower|Belém|culture|2|1|morning|38.6916|-9.2160|Riverside fortress tower.|Belém Tower
+Bairro Alto|Bairro Alto|night|1|2|evening|38.7135|-9.1450|Street-party nights in narrow lanes.|Bairro Alto
+Jardim da Estrela|Estrela|nature|1|1|morning|38.7135|-9.1600|Leafy park with a kiosk café.|Jardim da Estrela
+Cervejaria Ramiro|Intendente|food|3|1.5|evening|38.7225|-9.1355|Seafood institution. Finish with a steak sandwich.|
+Jerónimos Monastery|Belém|culture|2|1.5|morning|38.6979|-9.2068|Lacy stone cloisters by the river.|Jerónimos Monastery`,
+'New York|United States':`The High Line|Chelsea|nature|1|1.5|afternoon|40.7480|-74.0048|A park on an old elevated railway.|High Line
+Chelsea Market|Chelsea|food|2|1|morning|40.7424|-74.0060|Indoor food hall in an old biscuit factory.|Chelsea Market
+Brooklyn Bridge|DUMBO|culture|1|1|evening|40.7061|-73.9969|Walk across from Manhattan at sunset.|Brooklyn Bridge
+Central Park|Midtown|nature|1|2|morning|40.7829|-73.9654|Lakes, lawns and the Bethesda Fountain.|Central Park
+The Met|Upper East Side|culture|2|2.5|afternoon|40.7794|-73.9632|Huge art museum on Fifth Avenue.|Metropolitan Museum of Art
+Katz's Delicatessen|Lower East Side|food|2|1|any|40.7223|-73.9874|Pastrami sandwiches since 1888.|Katz's Delicatessen
+Washington Square Park|Greenwich Village|gem|1|1|afternoon|40.7308|-73.9973|Musicians, chess players and the arch.|Washington Square Park
+Joe's Pizza|Greenwich Village|food|1|0.5|evening|40.7305|-74.0024|A classic New York slice.|Joe's Pizza
+Smalls Jazz Club|West Village|night|2|2|evening|40.7343|-74.0028|Small basement club with live jazz every night.|Smalls Jazz Club
+Grand Central Terminal|Midtown|culture|1|0.5|any|40.7527|-73.9772|Starry ceiling and the whispering gallery.|Grand Central Terminal
+Russ & Daughters Café|Lower East Side|cafe|2|1|morning|40.7197|-73.9898|Bagels and smoked-fish brunch.|Russ & Daughters`,
+'Mexico City|Mexico':`Museo Frida Kahlo|Coyoacán|culture|2|1.5|morning|19.3551|-99.1626|The Blue House where Frida Kahlo lived. Book ahead.|Frida Kahlo Museum
+Bosque de Chapultepec|Chapultepec|nature|1|2|morning|19.4204|-99.1819|Huge city park with a castle on the hill.|Chapultepec
+Museo Nacional de Antropología|Chapultepec|culture|1|2.5|afternoon|19.4260|-99.1863|The Aztec Sun Stone and treasures from all over Mexico.|National Museum of Anthropology (Mexico)
+Mercado de Coyoacán|Coyoacán|food|1|1|afternoon|19.3500|-99.1620|Tostadas, fresh juices and a lively local market.|
+Colonia Roma|Roma|gem|1|2|afternoon|19.4150|-99.1630|Leafy streets, old mansions and small cafés.|Colonia Roma
+Contramar|Roma|food|3|1.5|afternoon|19.4196|-99.1653|Seafood lunch spot loved by locals. Try the tuna tostadas.|
+Palacio de Bellas Artes|Centro|culture|1|1|any|19.4352|-99.1412|Art-deco palace with murals by Rivera.|Palacio de Bellas Artes
+Xochimilco|Xochimilco|gem|2|3|morning|19.2577|-99.1049|Colourful boats along old canals.|Xochimilco
+Café Avellaneda|Coyoacán|cafe|1|0.5|morning|19.3480|-99.1650|Tiny specialty coffee bar.|
+Plaza Garibaldi|Centro|night|1|1|evening|19.4400|-99.1395|Mariachi bands playing late into the night.|Plaza Garibaldi
+Parque México|Condesa|nature|1|1|morning|19.4119|-99.1696|Art-deco park full of dogs and joggers.|Parque México`,
+'Marrakech|Morocco':`Jemaa el-Fnaa|Medina|culture|1|1.5|evening|31.6258|-7.9891|The main square: food stalls, music and storytellers at night.|Jemaa el-Fnaa
+Jardin Majorelle|Gueliz|nature|2|1|morning|31.6417|-8.0036|Cobalt-blue garden once owned by Yves Saint Laurent.|Majorelle Garden
+Bahia Palace|Medina|culture|2|1|morning|31.6216|-7.9827|19th-century palace with painted ceilings and courtyards.|Bahia Palace
+Le Jardin Secret|Medina|gem|2|1|afternoon|31.6318|-7.9877|A quiet restored garden right inside the medina.|Le Jardin Secret
+The souks|Medina|gem|1|2|afternoon|31.6300|-7.9870|A maze of lanes selling spices, leather and lamps.|Souks of Marrakesh
+Café des Épices|Medina|cafe|1|1|morning|31.6302|-7.9861|Rooftop café over the spice square.|
+Ben Youssef Madrasa|Medina|culture|2|1|morning|31.6318|-7.9860|Former Quran school with stunning tiles and carvings.|Ben Youssef Madrasa
+Nomad|Medina|food|2|1.5|evening|31.6301|-7.9859|Modern Moroccan food on a rooftop.|
+Kosybar|Medina|night|2|1.5|evening|31.6225|-7.9838|Rooftop bar facing the storks' nests on the old walls.|
+Saadian Tombs|Kasbah|culture|1|0.75|morning|31.6173|-7.9887|Hidden royal tombs from the 1500s.|Saadian Tombs`,
+'Bangkok|Thailand':`Wat Pho|Rattanakosin|culture|1|1.5|morning|13.7465|100.4927|Temple of the giant reclining Buddha.|Wat Pho
+Wat Arun|Thonburi|culture|1|1|evening|13.7437|100.4889|Riverside temple, beautiful at sunset.|Wat Arun
+Grand Palace|Rattanakosin|culture|3|2|morning|13.7500|100.4913|The old royal palace. Cover shoulders and knees.|Grand Palace
+Chatuchak Weekend Market|Chatuchak|gem|1|3|morning|13.7999|100.5500|Thousands of stalls, weekends only.|Chatuchak Weekend Market
+Yaowarat|Chinatown|food|1|2|evening|13.7400|100.5095|Street food heaven after dark.|Yaowarat Road
+Lumphini Park|Silom|nature|1|1|morning|13.7313|100.5418|Green park with lakes and monitor lizards.|Lumphini Park
+Jim Thompson House|Pathum Wan|culture|2|1|afternoon|13.7492|100.5283|Teak house museum of an American silk trader.|Jim Thompson House
+Chao Phraya Express Boat|Riverside|gem|1|1|afternoon|13.7265|100.5135|Cheap river boats: the best city tour.|Chao Phraya Express Boat
+Jay Fai|Phra Nakhon|food|3|1.5|evening|13.7527|100.5048|Famous street-food chef with a Michelin star. Expect a queue.|Jay Fai
+Sky Bar|Bang Rak|night|3|1|evening|13.7216|100.5168|Famous rooftop bar high above the river.|
+Factory Coffee|Ratchathewi|cafe|2|0.5|morning|13.7570|100.5340|Award-winning specialty coffee.|`,
+'Sydney|Australia':`Sydney Opera House|Circular Quay|culture|2|1|evening|-33.8568|151.2153|Take a tour, or just sit on the steps at sunset.|Sydney Opera House
+Bondi to Coogee Walk|Bondi|nature|1|2.5|morning|-33.8915|151.2767|Coastal walk past beaches and rock pools.|Bondi to Coogee Walk
+The Rocks|The Rocks|gem|1|1.5|afternoon|-33.8599|151.2090|Old sandstone lanes and weekend markets.|The Rocks, Sydney
+Royal Botanic Garden|CBD|nature|1|1.5|morning|-33.8642|151.2166|Harbour-side gardens with the best Opera House view.|Royal Botanic Garden, Sydney
+Manly Ferry|Circular Quay|gem|1|1.5|afternoon|-33.8612|151.2111|Ferry ride with harbour views, cheaper than a cruise.|Manly ferry services
+Bourke Street Bakery|Surry Hills|cafe|1|0.5|morning|-33.8888|151.2146|Famous pies and sourdough.|
+Chinatown|Haymarket|food|1|1.5|evening|-33.8790|151.2040|Dumplings and late-night noodle bars.|Chinatown, Sydney
+Art Gallery of New South Wales|The Domain|culture|1|2|afternoon|-33.8688|151.2173|Free art museum in the park.|Art Gallery of New South Wales
+Barangaroo Reserve|Barangaroo|nature|1|1|evening|-33.8556|151.2014|Harbour-side park, great at sunset.|Barangaroo Reserve
+The Baxter Inn|CBD|night|2|1.5|evening|-33.8700|151.2050|Hidden basement whisky bar.|
+Sydney Fish Market|Pyrmont|food|2|1|morning|-33.8730|151.1925|Fresh seafood for lunch by the water.|Sydney Fish Market`,
+'Tokyo|Japan':`Senso-ji|Asakusa|culture|1|1|morning|35.7148|139.7967|Tokyo's oldest temple. Come early.|Sensō-ji
+Meiji Jingu|Harajuku|nature|1|1|morning|35.6764|139.6993|A shrine inside a quiet forest.|Meiji Shrine
+Shibuya Crossing|Shibuya|culture|1|0.5|evening|35.6595|139.7005|The famous scramble crossing.|Shibuya Crossing
+Golden Gai|Shinjuku|night|2|2|evening|35.6938|139.7049|Tiny bars packed into six narrow alleys.|Golden Gai
+Tsukiji Outer Market|Tsukiji|food|2|1.5|morning|35.6654|139.7707|Sushi breakfast and street snacks.|Tsukiji fish market
+Yanaka Ginza|Yanaka|gem|1|1.5|afternoon|35.7276|139.7660|Old-Tokyo shopping street with snacks and cats.|Yanaka Ginza
+Shimokitazawa|Shimokitazawa|gem|1|2|afternoon|35.6616|139.6680|Vintage shops and small cafés.|Shimokitazawa
+Omoide Yokocho|Shinjuku|food|2|1.5|evening|35.6930|139.6995|Smoky little alley of yakitori stalls.|Omoide Yokochō
+Shinjuku Gyoen|Shinjuku|nature|1|1.5|afternoon|35.6852|139.7100|Big garden, beautiful in cherry-blossom season.|Shinjuku Gyo-en
+teamLab Planets|Toyosu|culture|3|1.5|afternoon|35.6491|139.7898|Walk-through digital art. Book ahead.|teamLab Planets
+Fuglen Tokyo|Shibuya|cafe|2|0.75|morning|35.6668|139.6918|Norwegian coffee bar, cocktails at night.|`};
+const CITY={};
+for(const [key,txt] of Object.entries(RAW)){
+  const [name,country]=key.split('|');
+  CITY[name]={country,live:false,places:txt.trim().split('\n').map((l,i)=>{const f=l.split('|');return{id:name.replace(/\W/g,'')+i,n:f[0],a:f[1],k:f[2],p:+f[3],h:+f[4],t:f[5],lat:+f[6],lng:+f[7],d:f[8],w:f[9]||'',city:name}})};
+}
+
+const LIVE=[['Buenos Aires','Argentina'],['Cape Town','South Africa'],['Istanbul','Türkiye'],['Seoul','South Korea'],['Berlin','Germany'],['Amsterdam','Netherlands'],['Lima','Peru'],['Hanoi','Vietnam']];
+const IC={search:'M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM20 20l-4.5-4.5',pin:'M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12zM12 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z',
+  cafe:'M5 9h11v5a5.5 5.5 0 0 1-11 0zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M11 3v3',food:'M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 1.5-2 7 0 8v10',gem:'M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12zM12 6l1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 12.2l-2.5 1.4.6-2.8L8 8.9l2.8-.3z',
+  culture:'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',nature:'M12 3l6 9h-4l4 6H6l4-6H6zM12 18v3',night:'M15 4a8 8 0 1 0 5 12 7 7 0 0 1-5-12z',
+  bm:'M6 3h12v18l-6-4-6 4z',x:'M6 6l12 12M18 6L6 18',spark:'M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z',check:'M5 12l4 4 10-10',
+  cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',doc:'M6 3h9l4 4v14H6zM9 12h6M9 16h6',bag:'M7 8h10v12H7zM10 8V5h4v3M9 20v1M15 20v1M10 14l2 2 3-4',map:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14'};
+const ico=k=>`<svg class="i" viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
+const KIND={cafe:['Cafés','Café'],food:['Restaurants','Restaurant'],gem:['Hidden gems','Hidden gem'],culture:['Culture','Culture'],nature:['Nature','Nature'],night:['Nightlife','Nightlife']};
+const SHADE={cafe:['#3d2b20','#7a5638'],food:['#3a1e17','#8a4630'],gem:['#1c2a1d','#4b6a42'],culture:['#1a2236','#4a5878'],nature:['#1b2c19','#5a7a3c'],night:['#1b1830','#4a3f78']};
+/* a photo for every place: its own Wikipedia page, or a fitting general one */
+const GENERIC={cafe:'Coffeehouse',food:'Restaurant',night:'Bar (establishment)',nature:'Urban park',gem:null,culture:null};
+const photoKey=p=>p.w||GENERIC[p.k]||p.city;
+const PRICE=['','€','€€','€€€'],TIMEW={morning:'Morning',afternoon:'Afternoon',evening:'Evening',any:'Any time'};
+const stay=p=>p.h<1?`${Math.round(p.h*60)} min`:`${p.h} h`;
+
+/* ---------- state ---------- */
+let S;try{S=JSON.parse(localStorage.getItem('nook-web'))}catch(e){}
+if(!S||!Array.isArray(S.saved))S={city:'Madrid',name:'',saved:[],want:[],trips:[],seen:['Madrid'],made:0};
+const save=()=>{try{localStorage.setItem('nook-web',JSON.stringify(S))}catch(e){}};
+if(!CITY[S.city])S.city='Madrid';
+let POOL={};const remember=l=>l.forEach(p=>POOL[p.id]=p);Object.values(CITY).forEach(c=>remember(c.places));
+const find=id=>POOL[id]||S.saved.find(p=>p.id===id)||S.want.find(p=>p.id===id);
+const inL=(l,id)=>S[l].some(p=>p.id===id);
+const places=()=>CITY[S.city]?CITY[S.city].places:[];
+const cityLine=c=>`${c}${CITY[c]&&CITY[c].country?', '+CITY[c].country:''}`;
+
+/* ---------- photos from Wikipedia ---------- */
+let IMG={};try{IMG=JSON.parse(localStorage.getItem('rincon-img2'))||{}}catch(e){}
+const phKey=(key,shade)=>{const [a,b]=shade||['#1a2236','#4a5878'],src=key&&IMG[key];return`<span class="ph" data-ph="${esc(key||'')}" style="background:linear-gradient(160deg,${b},${a})">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:''}</span>`};
+const ph=p=>phKey(photoKey(p),SHADE[p.k]);
+const Q=[];let busy=0;
+function hydrate(){document.querySelectorAll('.ph[data-ph]:not(.t)').forEach(el=>{el.classList.add('t');const k=el.dataset.ph;if(k&&!el.querySelector('img')&&IMG[k]!==null)Q.push(k)});pump()}
+function pump(){while(busy<5&&Q.length){const k=Q.shift();if(IMG[k]){paint(k);continue}busy++;
+  fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(k.replace(/ /g,'_'))}?redirect=true`).then(r=>r.ok?r.json():null).then(j=>{const t=j&&(j.originalimage||j.thumbnail);const th=j&&j.thumbnail&&j.thumbnail.source;IMG[k]=th?th.replace(/\/\d+px-/,'/1200px-'):(t&&t.source)||null;try{localStorage.setItem('rincon-img2',JSON.stringify(IMG))}catch(e){}paint(k)}).catch(()=>{}).finally(()=>{busy--;pump()})}}
+function paint(k){if(!IMG[k])return;document.querySelectorAll(`.ph[data-ph="${CSS.escape(k)}"]`).forEach(el=>{if(el.querySelector('img'))return;const im=new Image();im.alt='';im.style.opacity=0;im.onload=()=>{el.prepend(im);requestAnimationFrame(()=>im.style.opacity=1)};im.onerror=()=>{if(/\/1200px-/.test(im.src))im.src=IMG[k].replace('/1200px-','/640px-')};im.src=IMG[k]})}
+
+/* ---------- any city in the world, live from OpenStreetMap ---------- */
+const OSMK=t=>t.amenity==='cafe'?'cafe':t.amenity==='restaurant'?'food':(t.amenity==='bar'||t.amenity==='pub')?'night':t.tourism==='viewpoint'?'gem':t.leisure==='park'||t.leisure==='garden'?'nature':'culture';
+const OSMD={cafe:'A café in the area.',food:'A local place to eat.',night:'A bar for the evening.',culture:'Worth a visit.',gem:'A viewpoint over the city.',nature:'Green space for a walk or a break.'};
+async function loadCity(q,say){
+  const known=Object.keys(CITY).find(c=>c.toLowerCase()===q.trim().toLowerCase());if(known)return known;
+  say(`Looking up ${q}…`);
+  try{
+    const g=await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=en&q=${encodeURIComponent(q)}`)).json();
+    if(!g.length){say(`We couldn't find "${q}".`);return null}
+    const lat=+g[0].lat,lon=+g[0].lon,parts=g[0].display_name.split(','),name=parts[0].trim(),country=parts[parts.length-1].trim();
+    if(CITY[name])return name;
+    say(`Finding local places in ${name}…`);
+    const ql=`[out:json][timeout:25];(nwr(around:2500,${lat},${lon})[amenity~"^(cafe|restaurant|bar|pub)$"][name];nwr(around:4000,${lat},${lon})[tourism~"^(museum|attraction|viewpoint|gallery)$"][name];nwr(around:4000,${lat},${lon})[leisure~"^(park|garden)$"][name];);out center tags 500;`;
+    const r=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(ql)})).json();
+    const raw=[];
+    for(const el of r.elements){const t=el.tags||{},k=OSMK(t),la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(!t.name||la==null)continue;const wt=t.wikipedia&&t.wikipedia.startsWith('en:')?t.wikipedia.slice(3):'';
+      raw.push({id:'osm'+el.id,n:t['name:en']||t.name,a:t['addr:suburb']||t['addr:neighbourhood']||t['addr:street']||name,k,p:k==='food'||k==='night'?2:1,h:k==='culture'?1.5:1,t:k==='night'||k==='gem'?'evening':k==='cafe'?'morning':k==='food'?'evening':'any',lat:+la,lng:+lo,d:t.description||OSMD[k],w:wt,city:name})}
+    raw.sort((a,b)=>(b.w?1:0)-(a.w?1:0));const per={},list=raw.filter(p=>(per[p.k]=(per[p.k]||0)+1)<=14);
+    if(list.length<6){say(`Very few places found for ${name}. Try a bigger city.`);return null}
+    CITY[name]={country,live:true,places:list};remember(list);say('');return name;
+  }catch(e){say('Searching any city works on the published website.');return null}
+}
+async function setCity(q,say){const c=await loadCity(q,say);if(!c)return false;S.city=c;if(!S.seen.includes(c))S.seen.push(c);save();$('#cityName').textContent=c;return true}
+
+/* ---------- building blocks ---------- */
+const bmBtn=(p,cls='bmk')=>`<button class="${cls}" data-bm="${esc(p.id)}" aria-pressed="${inL('saved',p.id)}" aria-label="Save ${esc(p.n)}">${ico('bm')}</button>`;
+const bigcard=p=>`<div class="bigcard zoom" data-open="${esc(p.id)}" role="button" tabindex="0">${ph(p)}<span class="shade"></span>${bmBtn(p)}<div class="cap"><b>${esc(p.n)}</b><span>${esc(p.a)}, ${esc(p.city)} · ${KIND[p.k][1]}</span></div></div>`;
+const row=p=>`<div class="row zoom" data-open="${esc(p.id)}" role="button" tabindex="0"><span class="th">${ph(p)}</span><div><b>${esc(p.n)}</b><span>${esc(p.a)}, ${esc(p.city)}</span><span>${KIND[p.k][1]} · ${PRICE[p.p]}</span></div>${bmBtn(p,'bm2')}</div>`;
+const card=p=>`<div class="card zoom" data-open="${esc(p.id)}" role="button" tabindex="0"><div class="top-ph">${ph(p)}${bmBtn(p)}</div><div class="in"><b>${esc(p.n)}</b><span>${esc(p.a)}, ${esc(p.city)} · ${KIND[p.k][1]} · ${PRICE[p.p]}</span><q>“${esc(p.d)}”</q></div></div>`;
+const wide=p=>`<div class="wide zoom" data-open="${esc(p.id)}" role="button" tabindex="0"><span class="th">${ph(p)}</span><div class="in"><b>${esc(p.n)}</b><span>${esc(p.a)}, ${esc(p.city)}</span><q>“${esc(p.d)}”</q></div>${bmBtn(p,'bm2')}</div>`;
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400)}
+const scrollRow=(id,title,sub,list)=>list.length?`<div class="sec"><div class="sh"><div><h2>${title}</h2>${sub?`<p class="muted" style="margin:4px 0 0">${sub}</p>`:''}</div><div class="arrows"><button data-sl="${id}" data-d="-1" aria-label="Scroll left">‹</button><button data-sl="${id}" data-d="1" aria-label="Scroll right">›</button></div></div><div class="hscroll" id="${id}">${list.map(card).join('')}</div></div>`:'';
+
+/* ---------- pages ---------- */
+let tab='home',dfil='all',dq='',dview='list',hfil='trend';
+function home(){
+  const all=places(),rank=all.slice().sort((a,b)=>(b.w?1:0)-(a.w?1:0)),top=rank[0];
+  const areas={};all.forEach(p=>(areas[p.a]=areas[p.a]||[]).push(p));const area=Object.entries(areas).sort((a,b)=>b[1].length-a[1].length)[0];
+  const loving=hfil==='trend'?rank.slice(1,9):hfil==='local'?all.filter(p=>p.k==='food'||p.k==='cafe'):all.filter(p=>p.k==='gem'||p.k==='nature');
+  const hello=new Date().getHours();
+  return `<section class="hero">${phKey(S.city)}<div class="wrap"><div class="kick">${ico('pin')} ${hello<12?'Good morning':hello<20?'Good afternoon':'Good evening'}${S.name?', '+esc(S.name):''} · You're in ${esc(cityLine(S.city))} <button class="pill" data-cities style="margin-left:6px;min-height:32px">Change</button></div>
+  <h1>Where to next?</h1><form class="bigsearch" id="hsearch" role="search"><input id="hq" placeholder="Search places, cuisines, activities…" aria-label="Search"><button class="btn" type="submit">${ico('search')} Search</button></form></div></section>
+  <div class="wrap"><div class="cats">${Object.keys(KIND).map(k=>`<button data-cat="${k}">${ico(k)}${KIND[k][0]}</button>`).join('')}</div>
+  ${CITY[S.city].live?`<div class="live">Places in ${esc(S.city)} come live from OpenStreetMap, so descriptions are short.</div>`:''}
+  <div class="sec feature"><div><div class="sh"><h2>Recommended for you</h2><a href="#discover">View all</a></div>${bigcard(top)}</div>
+  <div><div class="sh"><h2>Trending nearby</h2><a href="#discover">View all</a></div>${rank.slice(1,5).map(row).join('')}</div></div>
+  <div class="sec"><div class="pills">${[['trend','Trending','spark'],['local','Local favourites','food'],['gems','Hidden gems','nature']].map(([k,l,i])=>`<button class="pill" data-hf="${k}" aria-pressed="${k===hfil}">${ico(i)}${l}</button>`).join('')}</div></div>
+  ${scrollRow('loving','People are loving','',loving).replace('class="sec"','class="sec" style="margin-top:20px"')}
+  <div class="sec duo"><div><div class="sh"><h2>Hidden in ${esc(area?area[0]:S.city)}</h2><a href="#discover">See all</a></div>${(area?area[1]:[]).slice(0,3).map(wide).join('')}</div>
+  <div><div class="sh"><h2>Weekend favourites</h2><a href="#discover">See all</a></div><div class="cards" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${all.filter(p=>p.t==='evening').slice(0,4).map(p=>`<div class="card zoom" data-open="${esc(p.id)}" role="button" tabindex="0"><div class="top-ph">${ph(p)}</div><div class="in"><b>${esc(p.n)}</b><span>${esc(p.a)}</span></div></div>`).join('')}</div></div></div>
+  <div class="sec"><div class="sh"><div><h2>Explore the world</h2><p class="muted" style="margin:4px 0 0">Hand-picked cities, or search any city on Earth.</p></div></div><div class="dests">${[...Object.entries(CITY).filter(([,c])=>!c.live).map(([n,c])=>[n,c.country]),...LIVE].map(([n,c])=>`<button class="dest zoom" data-city="${esc(n)}">${phKey(n)}<span class="cap"><b>${esc(n)}</b><small>${esc(c)}</small></span></button>`).join('')}</div></div></div>`;
+}
+function discover(){
+  const all=places(),f={all:()=>true,cafe:p=>p.k==='cafe',food:p=>p.k==='food',gem:p=>p.k==='gem',culture:p=>p.k==='culture',nature:p=>p.k==='nature',night:p=>p.k==='night'}[dfil];
+  const list=all.filter(p=>f(p)&&(!dq||(p.n+' '+p.a+' '+p.d+' '+p.k).toLowerCase().includes(dq.toLowerCase())));
+  return `<div class="wrap"><div class="phead"><p class="muted" style="margin:0">Discover</p><h1>Top places in ${esc(S.city)}</h1></div>
+  <div class="tools"><label class="sbox">${ico('search')}<input id="dq" placeholder="Search places, cuisines, activities…" value="${esc(dq)}" aria-label="Search"></label><div class="toggle"><button data-dv="list" aria-pressed="${dview==='list'}">List</button><button data-dv="map" aria-pressed="${dview==='map'}">Map</button></div><button class="btn ghost" data-cities>${ico('pin')} Change city</button></div>
+  <div class="pills" style="margin-top:16px">${[['all','All'],...Object.entries(KIND).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button class="pill" data-df="${k}" aria-pressed="${k===dfil}">${l}</button>`).join('')}</div>
+  <div class="pills" style="margin-top:10px"><span class="note" style="align-self:center;margin-right:4px">Popular searches:</span>${['Brunch','Rooftop','Museum','Park','Market','Sunset'].map(w=>`<button class="pill" style="background:#fff;border:1px solid var(--line)" data-q="${w}">${w}</button>`).join('')}</div>
+  <div class="sec" style="margin-top:28px">${dview==='map'?`<div class="mapgrid"><div class="mapbox" id="mapbox"></div><div class="side" id="mapside"></div></div><p class="note" style="margin-top:8px">A simple sketch map. Open a place in Google Maps for directions.</p>`:list.length?`<div class="cards">${list.map(card).join('')}</div>`:'<div class="empty">Nothing found. Try another word.</div>'}</div></div>`;
+}
+const F={days:3,ints:['Food','Hidden gems','Culture'],bud:2,pace:'balanced',date:''};
+const INTS={'Food':['food','cafe'],'Hidden gems':['gem'],'Nightlife':['night'],'Culture':['culture'],'Art & museums':['culture'],'Shopping':['gem'],'Nature':['nature'],'History':['culture']};
+function create(){
+  return `<div class="wrap"><div class="phead"><h1>Create your trip</h1><p>Tell us your preferences and we'll build the perfect itinerary for you.</p></div>
+  <div class="plan"><div class="form">
+    <div class="field"><span class="lab">Where are you going?</span><button class="sel" data-cities>${ico('pin')}<span style="flex:1">${esc(cityLine(S.city))}</span>▾</button></div>
+    <div class="field"><span class="lab">How many days?</span><div class="boxes">${[1,2,3,4,5].map(n=>`<button class="box" data-days="${n}" aria-pressed="${n===F.days}">${n===5?'5+':n}<small>${n>1?'days':'day'}</small></button>`).join('')}</div></div>
+    <div class="field"><span class="lab">What are you interested in?</span><div class="pills ints">${Object.keys(INTS).map(k=>`<button class="pill" data-int="${esc(k)}" aria-pressed="${F.ints.includes(k)}">${ico('check')}${esc(k)}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">Budget range<small>This helps us personalise your recommendations.</small></span><div class="boxes four">${[[1,'€','Budget'],[2,'€€','Moderate'],[3,'€€€','Comfortable'],[4,'€€€€','Luxury']].map(([v,a,b])=>`<button class="box" data-bud="${v}" aria-pressed="${v===F.bud}">${a}<small>${b}</small></button>`).join('')}</div></div>
+    <div class="field"><span class="lab">Travel pace<small>How do you like to travel?</small></span><div class="boxes three">${[['relaxed','Relaxed','Take it slow'],['balanced','Balanced','Mix of both'],['fast','Fast-paced','See it all']].map(([v,a,b])=>`<button class="box" data-pace="${v}" aria-pressed="${v===F.pace}">${a}<small>${b}</small></button>`).join('')}</div></div>
+    <div class="field"><label class="lab" for="fdate">Start date</label><input class="sel" type="date" id="fdate" value="${esc(F.date)}"></div>
+    <button class="go" data-gen>${ico('spark')} Generate itinerary</button></div>
+  <div class="trip" id="trip">${TRIP?tripHTML():`<div class="empty"><h3 style="font-family:Raleway,sans-serif">Your itinerary appears here</h3><p>Choose your preferences and tap "Generate itinerary".</p></div>`}</div></div></div>`;
+}
+/* itinerary engine */
+const dist=(a,b)=>{const R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const PACES={relaxed:[['10:30','cafe'],['12:00','sight'],['14:30','lunch'],['18:00','golden'],['21:00','dinner']],balanced:[['09:00','cafe'],['11:30','sight'],['14:00','lunch'],['17:00','sight'],['19:00','golden'],['21:00','dinner']],fast:[['09:00','cafe'],['10:30','sight'],['12:30','sight'],['14:00','lunch'],['16:00','sight'],['17:45','sight'],['19:30','golden'],['21:30','dinner']]};
+const fits=(p,s)=>s==='cafe'?p.k==='cafe':s==='lunch'||s==='dinner'?p.k==='food':s==='night'?p.k==='night':s==='golden'?p.t==='evening'&&p.k!=='food'&&p.k!=='night':['culture','nature','gem'].includes(p.k);
+const kinds=()=>[...new Set(F.ints.flatMap(k=>INTS[k]))];
+function score(p,slot,prev){const h=parseInt(slot[0]),t=p.t==='any'?.5:(h<13&&p.t==='morning')||(h>=13&&h<18&&p.t==='afternoon')||(h>=18&&p.t==='evening')?1.2:0,b=Math.min(F.bud,3);
+  return (kinds().includes(p.k)?3:0)-Math.max(0,p.p-b)*1.6-Math.abs(p.p-b)*.3+t-(prev?Math.min(dist(prev,p),12)*1.1:0)+rnd()*1.4}
+function pick(all,slot,used,prev){let c=all.filter(p=>!used.has(p.id)&&fits(p,slot[1]));if(!c.length&&slot[1]!=='sight')c=all.filter(p=>!used.has(p.id)&&fits(p,'sight'));if(!c.length)return null;return c.map(p=>[p,score(p,slot,prev)]).sort((a,b)=>b[1]-a[1])[0][0]}
+let TRIP=null,DAY=0,showMap=false;
+function generate(){
+  const all=places(),used=new Set(),anchors=[],days=[];let slots=PACES[F.pace].slice();if(kinds().includes('night'))slots.push(['23:00','night']);
+  for(let d=0;d<F.days;d++){const sights=all.filter(p=>!used.has(p.id)&&['culture','nature','gem'].includes(p.k));let prev=null;
+    if(sights.length){prev=sights.map(p=>[p,(kinds().includes(p.k)?2:0)+(anchors.length?Math.min(...anchors.map(a=>dist(a,p))):0)*.5+rnd()]).sort((a,b)=>b[1]-a[1])[0][0];anchors.push(prev)}
+    const day=[];for(const s of slots){const p=pick(all,s,used,prev);if(!p)continue;used.add(p.id);day.push({time:s[0],slot:s[1],p});prev=p}if(day.length)days.push(day)}
+  const d=new Date();TRIP={id:'t'+Date.now(),city:S.city,country:CITY[S.city].country,days,date:F.date||`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,asked:F.days,rating:0};DAY=0;showMap=false;S.made=(S.made||0)+1;save();
+}
+const dlab=(t,i)=>{const [y,m,d]=t.date.split('-').map(Number);return new Date(y,m-1,d+i).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+const TAG={cafe:'Breakfast',sight:'Explore',lunch:'Lunch',golden:'Sunset',dinner:'Dinner',night:'Night out'};
+const travel=(a,b)=>{const d=dist(a,b);return d<1.8?`${Math.max(2,Math.round(d*13))} min walk`:`${Math.round(d*3+10)} min by metro or taxi`};
+function tripHTML(){
+  const n=TRIP.days.length,day=TRIP.days[DAY];
+  return `<div class="trhead"><h2>Your ${esc(TRIP.city)} trip</h2><span class="badge">${n} ${n>1?'days':'day'}</span><div class="acts"><button class="btn ghost" data-tmap>${ico('map')} ${showMap?'Hide map':'View map'}</button><button class="btn" data-savetrip>${ico('bm')} Save trip</button></div></div>
+  ${n<TRIP.asked?`<p class="note" style="margin-top:6px">${esc(TRIP.city)} ran out of new places after ${n} ${n>1?'days':'day'}.</p>`:''}
+  <div class="daytabs">${TRIP.days.map((_,i)=>`<button class="dtab" data-day="${i}" aria-pressed="${i===DAY}">Day ${i+1}<small>${esc(dlab(TRIP,i))}</small></button>`).join('')}</div>
+  ${showMap?`<div class="mapgrid" style="margin-top:14px"><div class="mapbox" id="tmapbox" style="height:440px;min-height:0"></div><div class="side" id="tmapside" style="max-height:440px"></div></div>`:''}
+  <ol class="tl">${day.map((s,i)=>`<li class="st"><div class="when">${s.time}<span class="mk"></span></div><span class="th zoom" data-open="${esc(s.p.id)}">${ph(s.p)}</span><div><b data-open="${esc(s.p.id)}">${esc(s.p.n)}</b><span class="ar">${esc(s.p.a)} · ${PRICE[s.p.p]}${i?`<span class="walk">· ${travel(day[i-1].p,s.p)}</span>`:''}</span><p>${esc(s.p.d)}</p><span class="tg">${TAG[s.slot]}</span><div class="ops"><button data-swap="${i}">Swap</button><button data-rm="${i}">Remove</button></div></div></li>`).join('')}</ol>
+  <div class="foryou">${ico('spark')}<div><b>This is just for you</b><span>We keep improving your itinerary.</span></div><button class="btn gold" data-regen>Regenerate</button></div>`;
+}
+function lists(){
+  const lt=S.ltab||'saved';
+  let body='';
+  if(lt==='trips')body=S.trips.length?S.trips.map(t=>`<div class="trow"><span class="th">${ph(t.days.flat()[0].p)}</span><div class="in"><b style="font-size:18px">${esc(t.city)} trip</b><div class="muted">${t.days.length} ${t.days.length>1?'days':'day'} · ${t.days.flat().length} places · from ${esc(dlab(t,0))}</div>${t.rating?`<div style="color:var(--gold);font-weight:700">${'★'.repeat(t.rating)} <span class="muted" style="font-weight:500">Trip ended</span></div>`:''}</div><div class="acts"><button class="btn ghost" data-opentrip="${esc(t.id)}">Open</button><button class="btn" data-ended="${esc(t.id)}">${t.rating?'Your rating':'Trip ended?'}</button><button class="btn ghost" data-deltrip="${esc(t.id)}">Delete</button></div></div>`).join(''):'<div class="empty">No trips yet. <a href="#create">Create your first trip</a>.</div>';
+  else{const l=(lt==='saved'?S.saved:lt==='want'?S.want:S.saved.filter(p=>p.k==='gem')).slice().reverse();l.forEach(p=>POOL[p.id]=POOL[p.id]||p);
+    body=l.length?`<div class="sh"><h2>${lt==='want'?'Want to go':lt==='gems'?'Hidden gems':'Saved places'}</h2><span class="note">Sort by <b style="color:var(--text)">Recently added</b></span></div><div class="cards">${l.map(card).join('')}</div>`:`<div class="empty">${lt==='want'?'Open a place and tap "Want to go".':'Tap the bookmark on any place to save it here.'}</div>`}
+  const made=['saved','want'].filter(k=>S[k].length).length+(S.trips.length?1:0)+(S.saved.some(p=>p.k==='gem')?1:0);
+  return `<div class="wrap"><div class="phead"><h1>My Lists</h1></div><div class="tabs">${[['saved','Saved'],['want','Want to go'],['trips','My trips'],['gems','Hidden gems']].map(([k,l])=>`<button class="pill" data-lt="${k}" aria-pressed="${k===lt}">${l}</button>`).join('')}</div>
+  <div class="stats"><div><b>${ico('bm')} ${S.saved.length}</b><span>Places saved</span></div><div><b>${ico('doc')} ${made}</b><span>Lists created</span></div><div><b>${ico('bag')} ${S.trips.length}</b><span>Trips planned</span></div></div><div class="sec" style="margin-top:32px">${body}</div></div>`;
+}
+function profile(){
+  const nm=S.name||'Traveller';
+  return `<div class="wrap"><div class="prof"><div class="av">${esc(nm.charAt(0).toUpperCase())}</div><div><h1>${esc(nm)}</h1><p class="muted" style="margin:4px 0 0">Local explorer · Exploring the world, one local experience at a time.</p></div><button class="btn ghost" data-edit>Edit profile</button></div>
+  <div id="editbox" hidden style="margin-top:18px;max-width:420px"><label class="lab" for="nm">Your name</label><input class="sel" id="nm" value="${esc(S.name)}" placeholder="Your name"></div>
+  <div class="stats"><div><b>${S.saved.length}</b><span>Places saved</span></div><div><b>${S.trips.length}</b><span>Trips planned</span></div><div><b>${S.made||0}</b><span>Itineraries created</span></div><div><b>${S.seen.length}</b><span>Cities explored</span></div></div>
+  <div class="sec"><div class="sh"><h2>Cities you've explored</h2></div><div class="dests">${S.seen.map(c=>`<button class="dest zoom" data-city="${esc(c)}">${phKey(c)}<span class="cap"><b>${esc(c)}</b><small>${esc(CITY[c]?CITY[c].country:'')}</small></span></button>`).join('')}</div></div>
+  <p class="note sec">Prototype: your data is saved only in this browser. <button data-reset style="background:none;border:0;padding:0;text-decoration:underline;color:var(--muted);font-size:13px">Start again</button></p></div>`;
+}
+
+/* ---------- modals ---------- */
+const openModal=h=>{$('#modal').innerHTML=h;$('#scrim').hidden=false;hydrate();const x=$('#modal .x');if(x)x.focus()};
+const closeModal=()=>{$('#scrim').hidden=true};
+function placeModal(p){
+  openModal(`<div class="mph">${ph(p)}<button class="x" data-close aria-label="Close">${ico('x')}</button></div><div class="body"><h2>${esc(p.n)}</h2><div class="meta">${esc(p.a)}, ${esc(p.city)} · ${KIND[p.k][1]} · ${PRICE[p.p]} · ${stay(p)}</div>
+  <p style="font-size:17px;margin-top:14px">${esc(p.d)}</p><div class="facts"><div>Best time<b>${TIMEW[p.t]}</b></div><div>Price<b>${PRICE[p.p]}</b></div><div>Time there<b>${stay(p)}</b></div></div>
+  <div class="mbtns"><button class="btn" data-bm="${esc(p.id)}" aria-pressed="${inL('saved',p.id)}">${ico('bm')}<span>${inL('saved',p.id)?'Saved':'Save'}</span></button><button class="btn ghost" data-want="${esc(p.id)}">${inL('want',p.id)?'On your Want to go list':'Want to go'}</button>${TRIP&&TRIP.city===p.city?`<button class="btn ghost" data-addtrip="${esc(p.id)}">Add to Day ${DAY+1}</button>`:''}<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}" target="_blank" rel="noopener">${ico('map')} Google Maps</a></div>
+  <p class="note" style="margin-top:14px">${p.w?`Photo: <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(p.w.replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia</a>. `:'Photo for illustration, from Wikipedia. '}Check opening times before you go.</p></div>`);
+}
+function citiesModal(){
+  openModal(`<div class="body" style="position:relative"><button class="x" data-close aria-label="Close" style="top:16px">${ico('x')}</button><h2 style="font-family:Raleway,sans-serif;font-weight:600">Where are you going?</h2><p class="muted">Any city in the world.</p>
+  <form id="cform" class="bigsearch" style="border:1px solid var(--line);margin-top:14px"><input id="cq" placeholder="Type a city: Seoul, Lima, Cape Town…" aria-label="City" autocomplete="off"><button class="btn" type="submit">Go</button></form><p class="note" id="cmsg" style="margin-top:8px"></p>
+  <div class="citygrid">${[...Object.entries(CITY).filter(([,c])=>!c.live).map(([n])=>n),...LIVE.map(l=>l[0])].map(n=>`<button data-city="${esc(n)}">${phKey(n)}<span>${esc(n)}</span></button>`).join('')}</div></div>`);
+  $('#cform').onsubmit=async e=>{e.preventDefault();const q=$('#cq').value.trim();if(q&&await setCity(q,m=>$('#cmsg').textContent=m)){closeModal();render();toast(`Now exploring ${S.city}`)}};
+}
+function endedModal(t){
+  const w=['','Not great','Okay','Good','Great!','Excellent!'];
+  openModal(`<div class="body ended" style="position:relative"><button class="x" data-close aria-label="Close" style="top:16px">${ico('x')}</button><div class="bag">${ico('bag')}</div><h2 style="font-family:Raleway,sans-serif;font-weight:600">Trip ended</h2><p class="muted">We hope you had an amazing experience!</p>
+  <p style="font-weight:600;margin-top:18px">How would you rate your trip?</p><div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" data-tid="${esc(t.id)}" aria-pressed="${i<=t.rating}" aria-label="${i} stars">★</button>`).join('')}</div><b>${w[t.rating]||'&nbsp;'}</b>
+  <a class="go" href="#home" data-close style="text-decoration:none">Back to home</a>
+  <div class="summary"><div>Your trip to ${esc(t.city)}</div><div>${ico('cal')} ${esc(dlab(t,0))} to ${esc(dlab(t,t.days.length-1))}</div><div>${ico('pin')} ${esc(t.city)}${t.country?', '+esc(t.country):''}</div><div>${ico('bm')} ${t.days.flat().length} places on your plan</div></div></div>`);
+}
+
+/* ---------- sketch map ---------- */
+const PIN={cafe:'#7a5638',food:'#8a4630',gem:'#4b6a42',culture:'#17213f',nature:'#5a7a3c',night:'#4a3f78'};
+function drawMap(box,side,list,route){
+  const W=box.clientWidth,H=box.clientHeight;if(!W||!list.length){side.innerHTML='<div class="empty">Nothing to show.</div>';return}
+  const k=Math.cos(list[0].lat*Math.PI/180),xs=list.map(p=>p.lng*k),ys=list.map(p=>p.lat);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1-x0<.004){x0-=.004;x1+=.004}if(y1-y0<.004){y0-=.004;y1+=.004}
+  const m=56,sc=Math.min((W-2*m)/(x1-x0),(H-2*m)/(y1-y0)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2,X=p=>ox+(p.lng*k-x0)*sc,Y=p=>oy+(y1-p.lat)*sc;
+  const areas={};list.forEach(p=>(areas[p.a]=areas[p.a]||[]).push(p));
+  let g='';for(let i=0;i<16;i++){g+=`<path d="M${(i*W/15).toFixed(0)} 0L${(i*W/15+50).toFixed(0)} ${H}" stroke="#fff" stroke-width="${i%3?2:6}"/><path d="M0 ${(i*H/15).toFixed(0)}L${W} ${(i*H/15-40).toFixed(0)}" stroke="#fff" stroke-width="${i%4?2:7}"/>`}
+  const lab=Object.entries(areas).slice(0,12).map(([a,ps])=>`<text x="${(ps.reduce((s,p)=>s+X(p),0)/ps.length).toFixed(0)}" y="${(ps.reduce((s,p)=>s+Y(p),0)/ps.length+26).toFixed(0)}" text-anchor="middle" font-size="11" font-weight="600" letter-spacing=".08em" fill="#8f8e86">${esc(a.toUpperCase())}</text>`).join('');
+  const line=route&&list.length>1?`<polyline points="${list.map(p=>X(p).toFixed(0)+','+Y(p).toFixed(0)).join(' ')}" fill="none" stroke="#17213f" stroke-width="2.5" stroke-dasharray="3 6"/>`:'';
+  const pins=list.map((p,i)=>{const x=+X(p).toFixed(0),y=+Y(p).toFixed(0),c=route?'#17213f':PIN[p.k];return`<g data-open="${esc(p.id)}" style="cursor:pointer"><path d="M${x} ${y}c-8-10-13-15-13-22a13 13 0 0 1 26 0c0 7-5 12-13 22z" fill="${c}"/>${route?`<text x="${x}" y="${y-18}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" style="stroke:none">${i+1}</text>`:`<circle cx="${x}" cy="${y-22}" r="4.5" fill="#fff"/>`}</g>`}).join('');
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map">${g}${lab}${line}${pins}</svg>`;
+  side.innerHTML=list.map(row).join('');
+}
+
+/* ---------- render + events ---------- */
+function render(){
+  $('#cityName').textContent=S.city;
+  $('#main').innerHTML={home,discover,create,lists,profile}[tab]();
+  document.querySelectorAll('.nav a').forEach(a=>a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(tab==='discover'&&dview==='map')drawMap($('#mapbox'),$('#mapside'),places().filter(p=>dfil==='all'||p.k===dfil),false);
+  if(tab==='create'&&TRIP&&showMap)drawMap($('#tmapbox'),$('#tmapside'),TRIP.days[DAY].map(s=>s.p),true);
+  const hs=$('#hsearch');if(hs)hs.onsubmit=e=>{e.preventDefault();dq=$('#hq').value.trim();location.hash='discover'};
+  const d=$('#dq');if(d)d.oninput=()=>{dq=d.value;clearTimeout(d.t);d.t=setTimeout(()=>{const pos=d.selectionStart;render();const n=$('#dq');n.focus();n.setSelectionRange(pos,pos)},250)};
+  const fd=$('#fdate');if(fd)fd.onchange=()=>F.date=fd.value;
+  const nm=$('#nm');if(nm)nm.oninput=()=>{S.name=nm.value.trim();save();$('.prof h1').textContent=S.name||'Traveller';$('.av').textContent=(S.name||'T').charAt(0).toUpperCase()};
+  hydrate();
+}
+function reTrip(){$('#trip').innerHTML=tripHTML();if(showMap)drawMap($('#tmapbox'),$('#tmapside'),TRIP.days[DAY].map(s=>s.p),true);hydrate()}
+document.addEventListener('click',async e=>{
+  const c=s=>e.target.closest(s);let x;
+  if(x=c('[data-bm]')){e.stopPropagation();const id=x.dataset.bm,p=find(id);if(inL('saved',id))S.saved=S.saved.filter(q=>q.id!==id);else S.saved.push(p);save();const on=inL('saved',id);document.querySelectorAll(`[data-bm="${CSS.escape(id)}"]`).forEach(b=>{b.setAttribute('aria-pressed',on);const s=b.querySelector('span');if(s)s.textContent=on?'Saved':'Save'});toast(on?'Saved to your list':'Removed');return}
+  if(x=c('[data-toast]')){toast(x.dataset.toast);return}
+  if(c('[data-close]')||e.target.id==='scrim'){closeModal();return}
+  if(c('[data-cities]')){citiesModal();return}
+  if(x=c('[data-city]')){const inModal=!!c('#modal');const ok=await setCity(x.dataset.city,m=>{const el=$('#cmsg');if(el)el.textContent=m;else if(m)toast(m)});if(ok){closeModal();if(tab==='profile')location.hash='home';else render();scrollTo({top:0,behavior:'smooth'});toast(`Now exploring ${S.city}`)}return}
+  if(x=c('[data-sl]')){$('#'+x.dataset.sl).scrollBy({left:+x.dataset.d*600,behavior:'smooth'});return}
+  if(x=c('[data-cat]')){dfil=x.dataset.cat;dview='list';location.hash='discover';return}
+  if(x=c('[data-hf]')){hfil=x.dataset.hf;render();return}
+  if(x=c('[data-df]')){dfil=x.dataset.df;render();return}
+  if(x=c('[data-dv]')){dview=x.dataset.dv;render();return}
+  if(x=c('[data-q]')){dq=x.dataset.q;render();return}
+  if(x=c('[data-lt]')){S.ltab=x.dataset.lt;save();render();return}
+  if(x=c('[data-days]')){F.days=+x.dataset.days;document.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.days===F.days));return}
+  if(x=c('[data-bud]')){F.bud=+x.dataset.bud;document.querySelectorAll('[data-bud]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bud===F.bud));return}
+  if(x=c('[data-pace]')){F.pace=x.dataset.pace;document.querySelectorAll('[data-pace]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pace===F.pace));return}
+  if(x=c('[data-int]')){const k=x.dataset.int,i=F.ints.indexOf(k);if(i>=0){if(F.ints.length>1)F.ints.splice(i,1)}else F.ints.push(k);x.setAttribute('aria-pressed',F.ints.includes(k));return}
+  if(c('[data-gen]')||c('[data-regen]')){seed=Date.now()%2147483647||7;generate();reTrip();toast('Your itinerary is ready');if(innerWidth<960)$('#trip').scrollIntoView({behavior:'smooth'});return}
+  if(x=c('[data-day]')){DAY=+x.dataset.day;reTrip();return}
+  if(c('[data-tmap]')){showMap=!showMap;reTrip();return}
+  if(x=c('[data-swap]')){const day=TRIP.days[DAY],i=+x.dataset.swap,used=new Set(TRIP.days.flat().map(s=>s.p.id));seed=Date.now()%2147483647||7;const p=pick(CITY[TRIP.city].places,[day[i].time,day[i].slot],used,i?day[i-1].p:null);if(p){day[i].p=p;reTrip();toast(`Swapped for ${p.n}`)}else toast('No other places for this slot');return}
+  if(x=c('[data-rm]')){TRIP.days[DAY].splice(+x.dataset.rm,1);reTrip();return}
+  if(c('[data-savetrip]')){const cp=JSON.parse(JSON.stringify(TRIP)),i=S.trips.findIndex(q=>q.id===cp.id);if(i>=0)S.trips[i]=cp;else S.trips.unshift(cp);save();toast('Trip saved to My Lists');return}
+  if(x=c('[data-want]')){const id=x.dataset.want,p=find(id);if(inL('want',id))S.want=S.want.filter(q=>q.id!==id);else S.want.push(p);save();x.textContent=inL('want',id)?'On your Want to go list':'Want to go';return}
+  if(x=c('[data-addtrip]')){const p=find(x.dataset.addtrip),day=TRIP.days[DAY],last=day[day.length-1];day.push({time:pad(Math.min(last?parseInt(last.time)+2:10,23))+':00',slot:'sight',p});closeModal();if(tab==='create')reTrip();toast(`Added to Day ${DAY+1}`);return}
+  if(x=c('[data-ended]')){endedModal(S.trips.find(q=>q.id===x.dataset.ended));return}
+  if(x=c('[data-star]')){const t=S.trips.find(q=>q.id===x.dataset.tid);t.rating=+x.dataset.star;save();endedModal(t);if(tab==='lists')render();return}
+  if(x=c('[data-opentrip]')){const t=S.trips.find(q=>q.id===x.dataset.opentrip);if(!CITY[t.city])CITY[t.city]={country:t.country,live:true,places:t.days.flat().map(s=>s.p)};t.days.flat().forEach(s=>POOL[s.p.id]=s.p);TRIP=JSON.parse(JSON.stringify(t));DAY=0;S.city=t.city;location.hash='create';return}
+  if(x=c('[data-deltrip]')){if(x.dataset.armed){S.trips=S.trips.filter(q=>q.id!==x.dataset.deltrip);save();render()}else{x.dataset.armed=1;x.textContent='Sure?'}return}
+  if(c('[data-edit]')){const b=$('#editbox');b.hidden=!b.hidden;if(!b.hidden)$('#nm').focus();return}
+  if(x=c('[data-reset]')){if(x.dataset.armed){try{localStorage.removeItem('nook-web')}catch(q){}S={city:'Madrid',name:'',saved:[],want:[],trips:[],seen:['Madrid'],made:0};TRIP=null;location.hash='home';render()}else{x.dataset.armed=1;x.textContent='Tap again to delete everything'}return}
+  if(x=c('[data-open]')){placeModal(find(x.dataset.open));return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();e.target.click()}});
+function route(){const h=location.hash.slice(1);tab=['home','discover','create','lists','profile'].includes(h)?h:'home';closeModal();render();scrollTo(0,0)}
+addEventListener('hashchange',route);
+addEventListener('resize',()=>{clearTimeout(window.__r);window.__r=setTimeout(()=>{if(tab==='discover'&&dview==='map')drawMap($('#mapbox'),$('#mapside'),places().filter(p=>dfil==='all'||p.k===dfil),false);if(tab==='create'&&TRIP&&showMap)drawMap($('#tmapbox'),$('#tmapside'),TRIP.days[DAY].map(s=>s.p),true)},200)});
+route();
+}
+</script>
+</body>
+</html>
