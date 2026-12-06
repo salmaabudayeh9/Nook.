@@ -48,7 +48,7 @@ input,select{font:15px Inter,sans-serif;color:var(--ink);background:#fff;border:
 @media(max-width:760px){.bar{flex-wrap:wrap;gap:4px 12px;padding-top:8px}.nav{order:3;width:100%;overflow-x:auto;margin:0}.nav a{flex:none}.city{margin-left:auto}}
 </style>
 <header class="top"><div class="wrap bar">
-  <a class="logo" href="#explore">nook</a>
+  <a class="logo" href="#start">nook</a>
   <nav class="nav" aria-label="Main"><a href="#explore">Explore</a><a href="#lists">Your lists</a><a href="#plan">Plan a trip</a><a href="#profile">Profile</a></nav>
   <button class="city" data-cities><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span id="cityName"></span></button>
 </div></header>
@@ -138,6 +138,19 @@ footer{border-top:1px solid var(--line);margin-top:64px;padding:22px 0;font-size
 .cities{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:12px}
 .cities button{border:1px solid var(--line);background:#fff;text-align:left;padding:10px 12px}
 .cities button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.start{padding:44px 0 8px;max-width:640px}
+.start h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+.start p{margin:8px 0 0;color:var(--muted);font-size:17px}
+.start .search{margin:22px 0 6px;min-height:54px;background:#fff;border-color:#d9d9d9}
+.start .search input{font-size:17px}
+.dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px 14px;margin-top:10px}
+.dests button{border:0;background:none;padding:0;text-align:left}
+.dests .ph{aspect-ratio:4/3;height:auto}
+.dests b{display:block;font-weight:700;font-size:16px;margin-top:8px}
+.dests span{font-size:13px;color:var(--muted)}
+.dests button:hover b{text-decoration:underline}
+.sec{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:34px 0 4px}
+@media(max-width:520px){.dests{grid-template-columns:1fr 1fr}}
 .cities small{display:block;color:var(--muted);font-size:12px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;font-size:14px;font-weight:600;z-index:60;white-space:nowrap}
 </style>
@@ -389,13 +402,28 @@ let cat='all',q='';
 function explore(){
   const all=places().filter(p=>(cat==='all'||p.k===cat)&&(!q||(p.n+' '+p.a+' '+p.d+' '+p.k).toLowerCase().includes(q.toLowerCase())));
   const list=all.slice().sort((a,b)=>(scoreOf(b.id)??-1)-(scoreOf(a.id)??-1)||(b.w?1:0)-(a.w?1:0));
-  return `<div class="wrap"><div class="head"><h1>${esc(S.city)}</h1><p>The places locals love. Tap + to rank where you've been.</p></div>
+  if(!S.picked)return start();
+  return `<div class="wrap"><div class="head"><a href="#start" class="note" style="text-decoration:none">← All cities</a><h1 style="margin-top:6px">${esc(S.city)}</h1><p>The places locals love. Tap + to rank where you've been.</p></div>
   <label class="search">${ico('search')}<input id="q" value="${esc(q)}" placeholder="Search a place, area or cuisine" aria-label="Search"></label>
   <div class="chips">${[['all','All'],...Object.entries(KIND).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button class="chip" data-cat="${k}" aria-pressed="${k===cat}">${l}</button>`).join('')}</div>
   <div class="split"><div>${CITY[S.city].live?`<div class="live">Places in ${esc(S.city)} come live from OpenStreetMap.</div>`:''}<p class="note" style="margin:0 0 4px">${list.length} ${list.length===1?'place':'places'}</p>
   ${list.length?`<ol class="list">${list.map((p,i)=>item(p,i)).join('')}</ol>`:'<div class="empty">Nothing found.</div>'}</div>
   <div class="mapcol"><div class="mapbox" id="mapbox"></div><p class="note">Tap a pin or a place for details and directions.</p></div></div></div>`;
 }
+
+/* ---------- start: pick where you're going ---------- */
+const WIKI_CITY={'New York':'New York City','Mexico City':'Mexico City','Cape Town':'Cape Town','Lima':'Lima'};
+function start(){
+  const hand=Object.entries(CITY).filter(([,c])=>!c.live).map(([n,c])=>[n,c.country,c.places.length+' places']);
+  const extra=Object.entries(CITY).filter(([n,c])=>c.live&&!LIVE.some(l=>l[0]===n)).map(([n,c])=>[n,c.country,'Searched']);
+  const tile=([n,c,sub])=>`<button data-go="${esc(n)}"><span class="ph">${ph({id:'city'+n,k:'culture',w:WIKI_CITY[n]||n})}</span><b>${esc(n)}</b><span>${esc(c)}${sub?' · '+esc(sub):''}</span></button>`;
+  return `<div class="wrap"><div class="start"><h1>Where are you going?</h1><p>Pick a city to see the places locals love, rank where you've been and plan your days.</p>
+  <form id="sform" class="search">${ico('search')}<input id="sq" placeholder="Type any city in the world" aria-label="City" autocomplete="off"></form><p class="note" id="smsg"></p></div>
+  ${extra.length?`<h2 class="sec">Your recent searches</h2><div class="dests">${extra.map(tile).join('')}</div>`:''}
+  <h2 class="sec">Hand-picked cities</h2><div class="dests">${hand.map(tile).join('')}</div>
+  <h2 class="sec">More cities</h2><div class="dests">${LIVE.map(([n,c])=>tile([n,c,''])).join('')}</div></div>`;
+}
+async function go(name,say){if(await setCity(name,say)){S.picked=true;save();TRIP=null;editing=true;cat='all';q='';if(location.hash==='#explore')render();else location.hash='explore';scrollTo(0,0)}}
 
 /* ---------- lists ---------- */
 function lists(){
@@ -411,7 +439,7 @@ function lists(){
 const F={days:2,ints:['food','culture','gem'],bud:2,pace:'balanced'};
 let TRIP=null,DAY=0,editing=true;
 function plan(){
-  const form=`<div class="form"><div><span class="lab">Where</span><button class="city" data-cities style="width:100%;justify-content:space-between;min-height:44px"><span>${esc(S.city)}</span><span class="note">Change</span></button></div>
+  const form=`<div class="form"><div><span class="lab">Where</span><button class="city" data-cities style="width:100%;justify-content:space-between;min-height:44px"><span>${S.picked?esc(S.city):'Choose a city'}</span><span class="note">Change</span></button></div>
   <div><span class="lab">Days</span><div class="seg">${[1,2,3,4,5].map(n=>`<button data-days="${n}" aria-pressed="${n===F.days}">${n}</button>`).join('')}</div></div>
   <div><span class="lab">Interested in</span><div class="chips wrapit">${Object.entries(KIND).map(([k,v])=>`<button class="chip" data-int="${k}" aria-pressed="${F.ints.includes(k)}">${v[0]}</button>`).join('')}</div></div>
   <div><span class="lab">Budget</span><div class="seg">${[[1,'€'],[2,'€€'],[3,'€€€']].map(([v,l])=>`<button data-bud="${v}" aria-pressed="${v===F.bud}">${l}</button>`).join('')}</div></div>
@@ -478,7 +506,7 @@ function citiesModal(){
   openModal(`<button class="x" data-close aria-label="Close">${ico('x')}</button><div class="body"><h2>Choose a city</h2><p class="muted" style="margin:4px 0 0">Any city in the world.</p>
   <form id="cform" class="search" style="margin-top:14px">${ico('search')}<input id="cq" placeholder="Type a city: Seoul, Lima, Oslo…" aria-label="City" autocomplete="off"></form><p class="note" id="cmsg"></p>
   <div class="cities">${[...Object.entries(CITY).filter(([,c])=>!c.live).map(([n,c])=>[n,c.country]),...LIVE].map(([n,c])=>`<button data-city="${esc(n)}" aria-pressed="${n===S.city}">${esc(n)}<small>${esc(c)}</small></button>`).join('')}</div></div>`);
-  $('#cform').onsubmit=async e=>{e.preventDefault();const v=$('#cq').value.trim();if(v&&await setCity(v,m=>$('#cmsg').textContent=m)){closeModal();TRIP=null;editing=true;render();toast(`Now exploring ${S.city}`)}};
+  $('#cform').onsubmit=async e=>{e.preventDefault();const v=$('#cq').value.trim();if(v&&await setCity(v,m=>$('#cmsg').textContent=m)){S.picked=true;save();closeModal();if(tab==='start')location.hash='explore';TRIP=null;editing=true;render();toast(`Now exploring ${S.city}`)}};
   $('#cq').focus();
 }
 
@@ -509,8 +537,10 @@ function sketchMap(box,list,route){
 let tab='explore';
 function render(){
   $('#cityName').textContent=S.city;
-  $('#main').innerHTML={explore,lists,plan,profile}[tab]();
-  document.querySelectorAll('.nav a').forEach(a=>a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#cityName').textContent=S.picked?S.city:'Choose a city';
+  $('#main').innerHTML={start,explore,lists,plan,profile}[tab]();
+  const sf=$('#sform');if(sf)sf.onsubmit=e=>{e.preventDefault();const v=$('#sq').value.trim();if(v)go(v,m=>$('#smsg').textContent=m)};
+  document.querySelectorAll('.nav a').forEach(a=>a.getAttribute('href')==='#'+(tab==='start'?'explore':tab)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(tab==='explore'){const items=[...document.querySelectorAll('#main .item')].map(el=>find(el.dataset.open));drawMap(items,false)}
   if(tab==='plan'&&TRIP&&!editing)drawMap(TRIP.days[DAY].map(s=>s.p),true);
   const qi=$('#q');if(qi)qi.oninput=()=>{q=qi.value;clearTimeout(qi.t);qi.t=setTimeout(()=>{const pos=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)},250)};
@@ -526,13 +556,15 @@ document.addEventListener('click',async e=>{
   if(x=c('[data-pref]')){const v=x.dataset.pref,mid=+x.dataset.mid;if(v==='new')RK.hi=Math.floor((RK.lo+RK.hi)/2);else if(v==='old')RK.lo=mid+1;else{RK.lo=RK.hi=mid}rankStep();return}
   if(x=c('[data-unrank]')){const id=x.dataset.unrank;for(const b in S.rank)S.rank[b]=S.rank[b].filter(p=>p.id!==id);save();closeModal();render();toast('Ranking removed');return}
   if(c('[data-cities]')){citiesModal();return}
-  if(x=c('[data-city]')){const ok=await setCity(x.dataset.city,m=>{const el=$('#cmsg');if(el)el.textContent=m});if(ok){closeModal();TRIP=null;editing=true;cat='all';q='';render();toast(`Now exploring ${S.city}`)}return}
+  if(x=c('[data-go]')){x.querySelector('span:last-child').textContent='Loading…';go(x.dataset.go,m=>{const el=$('#smsg');if(el)el.textContent=m});return}
+  if(x=c('[data-city]')){const ok=await setCity(x.dataset.city,m=>{const el=$('#cmsg');if(el)el.textContent=m});if(ok){S.picked=true;save();closeModal();TRIP=null;editing=true;cat='all';q='';if(tab==='start')location.hash='explore';render();toast(`Now exploring ${S.city}`)}return}
   if(x=c('[data-cat]')){cat=x.dataset.cat;render();return}
   if(x=c('[data-lt]')){S.ltab=x.dataset.lt;save();render();return}
   if(x=c('[data-days]')){F.days=+x.dataset.days;render();return}
   if(x=c('[data-int]')){const k=x.dataset.int,i=F.ints.indexOf(k);if(i>=0){if(F.ints.length>1)F.ints.splice(i,1)}else F.ints.push(k);render();return}
   if(x=c('[data-bud]')){F.bud=+x.dataset.bud;render();return}
   if(x=c('[data-pace]')){F.pace=x.dataset.pace;render();return}
+  if(c('[data-gen]')&&!S.picked){citiesModal();return}
   if(c('[data-gen]')){seed=Date.now()%2147483647||7;generate();render();scrollTo(0,0);return}
   if(c('[data-edit]')){editing=true;render();return}
   if(x=c('[data-day]')){DAY=+x.dataset.day;render();return}
@@ -545,7 +577,7 @@ document.addEventListener('click',async e=>{
   if(x=c('[data-open]')){if(c('#modal'))return;placeModal(find(x.dataset.open));return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open],[data-opentrip]')){e.preventDefault();e.target.click()}});
-function route(){const h=location.hash.slice(1);tab=['explore','lists','plan','profile'].includes(h)?h:'explore';closeModal();render();scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);tab=['start','explore','lists','plan','profile'].includes(h)?h:'start';closeModal();render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 addEventListener('resize',()=>{clearTimeout(window.__r);window.__r=setTimeout(()=>MAP&&MAP.invalidateSize(),200)});
 route();
