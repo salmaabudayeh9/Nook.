@@ -6,6 +6,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Nook: find the places locals love in any city, rank where you've been, and plan your trip.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE quiet and useful, like a good list app (Beli-inspired)
@@ -65,6 +67,10 @@ input,select{font:15px Inter,sans-serif;color:var(--ink);background:#fff;border:
 @media(max-width:900px){.mapbox{height:260px;min-height:0}}
 .mapbox svg{position:absolute;inset:0;width:100%;height:100%}
 .mapbox text{paint-order:stroke;stroke:#f1f0ec;stroke-width:4px}
+.mapbox .leaflet-container{position:absolute;inset:0;font:12px Inter,sans-serif;background:#f1f0ec}
+.pin{width:24px!important;height:24px!important;margin:-12px 0 0 -12px!important;display:grid;place-items:center;color:#fff;font-weight:700;font-size:11px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}
+.leaflet-tooltip{border-radius:0!important;font:600 12px Inter,sans-serif;padding:4px 8px}
+.leaflet-control-zoom a{border-radius:0!important}
 .list{list-style:none;margin:0;padding:0}
 .item{display:grid;grid-template-columns:28px 56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .item:hover{background:#fafafa}
@@ -315,7 +321,7 @@ const places=()=>CITY[S.city]?CITY[S.city].places:[];
 /* scores, Beli-style: liked 6.8-10, fine 3.4-6.7, didn't like 0-3.3, spread by your order */
 const RANGE={good:[6.8,10],fine:[3.4,6.7],bad:[0,3.3]};
 function scoreOf(id){for(const b of ['good','fine','bad']){const L=S.rank[b],i=L.findIndex(p=>p.id===id);if(i>=0){const [lo,hi]=RANGE[b],n=L.length;return Math.round((n===1?(lo+hi)/2+ (b==='good'?1:0):hi-(hi-lo)*i/(n-1))*10)/10}}return null}
-const colour=s=>s>=6.8?'var(--good)':s>=3.4?'var(--ok)':'var(--bad)';
+const colour=s=>s>=6.8?'#1f7a4d':s>=3.4?'#b7791f':'#b23b3b';
 const isWant=id=>S.want.some(p=>p.id===id);
 
 let IMG={};try{IMG=JSON.parse(localStorage.getItem('nook-img4'))||{}}catch(e){}
@@ -333,11 +339,21 @@ const OSMD={cafe:'A café in the area.',food:'A local place to eat.',night:'A ba
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 async function overpass(ql){
   for(const u of OVERPASS){
-    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
       const r=await fetch(u+'?data='+encodeURIComponent(ql),{signal:ctl.signal});clearTimeout(tm);
       if(r.ok){const j=await r.json();if(j&&j.elements&&j.elements.length)return j}}catch(e){}
   }
   throw new Error('no map server answered');
+}
+const WK=[[/caf[eé]|coffee/i,'cafe'],[/restaurant|food|cuisine|bakery/i,'food'],[/\bbar\b|pub|brewery|nightclub/i,'night'],[/park|garden|forest|beach|lake|river|hill|mountain|zoo/i,'nature'],[/market|square|plaza|viewpoint|bridge|street|neighbou?rhood|quarter|alley/i,'gem'],[/museum|gallery|church|cathedral|basilica|mosque|temple|shrine|palace|castle|fort|monument|theat|opera|library|tower|building|memorial|statue|landmark|historic/i,'culture']];
+const WSKIP=/station|metro|railway|airport|school|universit|college|hospital|company|hotel|embassy|bank|stadium|district of|municipality|commune|ward|electoral|constituency|office|headquarters|disambiguation|suburb|barrio of|neighborhood in|parish/i;
+async function wikiPlaces(lat,lon,city){
+  const u=`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=120&prop=coordinates|description`;
+  const j=await (await fetch(u)).json();const out=[],per={};
+  for(const pg of Object.values(j.query?.pages||{})){const d=pg.description||'',co=pg.coordinates?.[0];if(!co||WSKIP.test(d+' '+pg.title))continue;
+    const hit=WK.find(([re])=>re.test(d+' '+pg.title));if(!hit)continue;const k=hit[1];if((per[k]=(per[k]||0)+1)>14)continue;
+    out.push({id:'wp'+pg.pageid,n:pg.title.replace(/ \(.*\)$/,''),a:city,k,p:k==='food'||k==='night'?2:1,h:1.5,t:k==='night'?'evening':k==='nature'||k==='gem'?'evening':'any',lat:co.lat,lng:co.lon,d:d?d.charAt(0).toUpperCase()+d.slice(1)+'.':OSMD[k],w:pg.title,city})}
+  return out;
 }
 async function loadCity(q,say){
   const known=Object.keys(CITY).find(c=>c.toLowerCase()===q.trim().toLowerCase());if(known)return known;
@@ -348,15 +364,16 @@ async function loadCity(q,say){
     const lat=+g[0].lat,lon=+g[0].lon,parts=g[0].display_name.split(','),name=parts[0].trim(),country=parts[parts.length-1].trim();
     if(CITY[name])return name;
     say(`Finding local places in ${name}…`);
+    try{const c=JSON.parse(localStorage.getItem('nook-city:'+name));if(c&&c.places&&c.places.length>5){CITY[name]=c;remember(c.places);say('');return name}}catch(e){}
     const ql=`[out:json][timeout:20];(nwr(around:2500,${lat},${lon})[amenity~"^(cafe|restaurant|bar|pub)$"][name];nwr(around:4000,${lat},${lon})[tourism~"^(museum|attraction|viewpoint|gallery)$"][name];nwr(around:4000,${lat},${lon})[leisure~"^(park|garden)$"][name];);out center tags 500;`;
-    const r=await overpass(ql);
+    let r;try{r=await overpass(ql)}catch(e){say(`Still looking in ${name}…`);const L=await wikiPlaces(lat,lon,name);if(L.length<6)throw e;CITY[name]={country,live:true,places:L};remember(L);try{localStorage.setItem('nook-city:'+name,JSON.stringify(CITY[name]))}catch(q){}say('');return name}
     const raw=[];
     for(const el of r.elements){const t=el.tags||{},k=OSMK(t),la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(!t.name||la==null)continue;const wt=t.wikipedia&&t.wikipedia.startsWith('en:')?t.wikipedia.slice(3):'';
       raw.push({id:'osm'+el.id,n:t['name:en']||t.name,a:t['addr:suburb']||t['addr:neighbourhood']||t['addr:street']||name,k,p:k==='food'||k==='night'?2:1,h:k==='culture'?1.5:1,t:k==='night'||k==='gem'?'evening':k==='cafe'?'morning':k==='food'?'evening':'any',lat:+la,lng:+lo,d:t.description||OSMD[k],w:wt,city:name})}
     raw.sort((a,b)=>(b.w?1:0)-(a.w?1:0));const per={},list=raw.filter(p=>(per[p.k]=(per[p.k]||0)+1)<=14);
     if(list.length<6){say(`Very few places found for ${name}. Try a bigger city.`);return null}
-    CITY[name]={country,live:true,places:list};remember(list);say('');return name;
-  }catch(e){say('The map service is busy right now. Try again in a minute, or pick a hand-picked city.');return null}
+    CITY[name]={country,live:true,places:list};remember(list);try{localStorage.setItem('nook-city:'+name,JSON.stringify(CITY[name]))}catch(q){}say('');return name;
+  }catch(e){say('We couldn\'t load places for that city right now. Try again in a minute.');return null}
 }
 
 async function setCity(q,say){const c=await loadCity(q,say);if(!c)return false;S.city=c;if(!S.seen.includes(c))S.seen.push(c);save();return true}
@@ -377,7 +394,7 @@ function explore(){
   <div class="chips">${[['all','All'],...Object.entries(KIND).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button class="chip" data-cat="${k}" aria-pressed="${k===cat}">${l}</button>`).join('')}</div>
   <div class="split"><div>${CITY[S.city].live?`<div class="live">Places in ${esc(S.city)} come live from OpenStreetMap.</div>`:''}<p class="note" style="margin:0 0 4px">${list.length} ${list.length===1?'place':'places'}</p>
   ${list.length?`<ol class="list">${list.map((p,i)=>item(p,i)).join('')}</ol>`:'<div class="empty">Nothing found.</div>'}</div>
-  <div class="mapcol"><div class="mapbox" id="mapbox"></div><p class="note">Sketch map. Open a place for directions.</p></div></div></div>`;
+  <div class="mapcol"><div class="mapbox" id="mapbox"></div><p class="note">Tap a pin or a place for details and directions.</p></div></div></div>`;
 }
 
 /* ---------- lists ---------- */
@@ -467,14 +484,25 @@ function citiesModal(){
 
 /* ---------- map ---------- */
 const PIN={cafe:'#8a6a4a',food:'#a4553d',gem:'#4f7a5c',culture:'#17213f',nature:'#5d8a45',night:'#5a4a8a'};
+let MAP=null;
 function drawMap(list,route){
-  const box=$('#mapbox');if(!box)return;const W=box.clientWidth,H=box.clientHeight;if(!W||!list.length){box.innerHTML='';return}
+  if(MAP){MAP.remove();MAP=null}
+  const box=$('#mapbox');if(!box||!list.length)return;
+  if(!window.L){sketchMap(box,list,route);return}
+  MAP=L.map(box,{scrollWheelZoom:false,zoomControl:true,attributionControl:true});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(MAP);
+  const pts=list.map(p=>[p.lat,p.lng]);
+  if(route&&pts.length>1)L.polyline(pts,{color:'#111',weight:2,dashArray:'4 6'}).addTo(MAP);
+  list.forEach((p,i)=>{const s=scoreOf(p.id),c=s!=null?colour(s):'#17213f';
+    L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${c}">${i+1}</div>`,iconSize:[24,24]}),title:p.n}).addTo(MAP).bindTooltip(esc(p.n),{direction:'top',offset:[0,-10]}).on('click',()=>placeModal(p))});
+  if(pts.length===1)MAP.setView(pts[0],15);else MAP.fitBounds(pts,{padding:[30,30],maxZoom:16});
+}
+function sketchMap(box,list,route){
+  const W=box.clientWidth,H=box.clientHeight;if(!W)return;
   const k=Math.cos(list[0].lat*Math.PI/180),xs=list.map(p=>p.lng*k),ys=list.map(p=>p.lat);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1-x0<.004){x0-=.004;x1+=.004}if(y1-y0<.004){y0-=.004;y1+=.004}
   const m=34,sc=Math.min((W-2*m)/(x1-x0),(H-2*m)/(y1-y0)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2,X=p=>ox+(p.lng*k-x0)*sc,Y=p=>oy+(y1-p.lat)*sc;
-  let g='';for(let i=0;i<14;i++){g+=`<path d="M${(i*W/13).toFixed(0)} 0L${(i*W/13+40).toFixed(0)} ${H}" stroke="#fff" stroke-width="${i%3?1.5:4}"/><path d="M0 ${(i*H/13).toFixed(0)}L${W} ${(i*H/13-30).toFixed(0)}" stroke="#fff" stroke-width="${i%4?1.5:5}"/>`}
   const line=route&&list.length>1?`<polyline points="${list.map(p=>X(p).toFixed(0)+','+Y(p).toFixed(0)).join(' ')}" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3 5"/>`:'';
-  const pins=list.map((p,i)=>{const x=+X(p).toFixed(0),y=+Y(p).toFixed(0),s=scoreOf(p.id),c=s!=null?(s>=6.8?'#1f7a4d':s>=3.4?'#b7791f':'#b23b3b'):'#17213f';return`<g data-open="${esc(p.id)}" style="cursor:pointer"><rect x="${x-11}" y="${y-11}" width="22" height="22" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" style="stroke:none">${i+1}</text></g>`}).join('');
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map">${g}${line}${pins}</svg>`;
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${line}${list.map((p,i)=>{const x=+X(p).toFixed(0),y=+Y(p).toFixed(0),s=scoreOf(p.id);return`<g data-open="${esc(p.id)}" style="cursor:pointer"><rect x="${x-11}" y="${y-11}" width="22" height="22" fill="${s!=null?colour(s).replace(/var\(--good\)/,'#1f7a4d').replace(/var\(--ok\)/,'#b7791f').replace(/var\(--bad\)/,'#b23b3b'):'#17213f'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" style="stroke:none">${i+1}</text></g>`}).join('')}</svg>`;
 }
 
 /* ---------- render + events ---------- */
@@ -519,7 +547,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open],[data-opentrip]')){e.preventDefault();e.target.click()}});
 function route(){const h=location.hash.slice(1);tab=['explore','lists','plan','profile'].includes(h)?h:'explore';closeModal();render();scrollTo(0,0)}
 addEventListener('hashchange',route);
-addEventListener('resize',()=>{clearTimeout(window.__r);window.__r=setTimeout(render,200)});
+addEventListener('resize',()=>{clearTimeout(window.__r);window.__r=setTimeout(()=>MAP&&MAP.invalidateSize(),200)});
 route();
 }
 </script>
